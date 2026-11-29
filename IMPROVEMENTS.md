@@ -131,7 +131,7 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   it peaked at only 0.98. (Earlier changelog entries quote -1.2 dBFS; those were probably measured differently.)
 - **Checked:** same 021 mix through both chains: old +1.33 dBFS at 0.294s, new -1.50 dBFS (now at 37.9s, a normal
   voice peak), loudness -16.2 vs -16.3 LUFS, RMS unchanged; full local build of 021: 57.2s, audio and video lengths
-  match; post.yml dry run on the runner's ffmpeg (see below).
+  match; post.yml dry run 46210678803 green on the runner (built 021 with the new chain, 57.2s).
 - **First video:** 021-upstairs-floor (posts 2026-11-29). No spec changes.
 - **Files:** engine/build.py.
 
