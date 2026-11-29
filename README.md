@@ -49,6 +49,8 @@ with `META["replay_sfx"] = False`).
 cover, and as the end card loops back; set it on every new video with a model.
 `META["question"]`: one short, easy-to-answer question; the caption puts it right after the first line (visible before
 "... more") to invite comments. Build the caption with `python -m engine.build videos/<slug> --caption-only`.
+The hook claim is drawn at up to 84px (bigger than the title), shrinking only if its longest line is over about 16
+characters; keep hook lines to 16 characters or less (`META["hook_size"] = 64` restores the old size).
 Keep `NARRATION["hook"]` to one or two short sentences (about 12 words, no "Here's how": `hook_sub` says it on screen)
 so the hook scene stays under 4.5s. Check the layout automatically before committing:
 ```

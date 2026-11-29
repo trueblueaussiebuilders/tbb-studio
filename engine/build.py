@@ -10,6 +10,10 @@ from engine import voice
 from engine import audio
 
 SPEC = TL = None
+# Final audio chain. One-pass loudnorm overshoots while it settles on the first loud sound, which clipped the hook's
+# first word (+1.3 dBFS at ~0.3s in 021). The limiter after it holds every peak under -1.5 dBFS after AAC encoding
+# without changing the loudness (-16 LUFS either way).
+AUDIO_FILTER = "highpass=f=70,loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.8:level=false:attack=1:release=50"
 
 
 def load_spec(folder):
@@ -83,7 +87,7 @@ def main():
         final = os.path.join(a.out, f"{slug}.mp4")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{tmp}/video.mp4", "-i", f"{tmp}/voice.wav",
                         "-map", "0:v", "-map", "1:a", "-c:v", "copy",
-                        "-af", "highpass=f=70,loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "128k",
+                        "-af", AUDIO_FILTER, "-ar", "48000", "-c:a", "aac", "-b:a", "128k",
                         "-shortest", "-movflags", "+faststart", final + ".tmp.mp4"], check=True)
         os.replace(final + ".tmp.mp4", final)
     open(os.path.join(a.out, f"{slug}.caption.txt"), "w").write(bp.caption(SPEC))

@@ -298,6 +298,25 @@ def hook_hot(spec):
     return lambda p: not p.base and (p.order in orders or p.kind in kinds)
 
 
+HOOK_SIZE = 84           # hook claim text px (was 64): the biggest text on frame 0, above the 76px title
+HOOK_MAXW = 840          # longest hook line must fit this width, else the hook shrinks to fit
+HOOK_POPW = 900          # the punchline's pop-in (up to 1.18x) is capped so it never grows wider than this
+HOOK_Y0 = 470            # first hook line baseline (videos with a 3D model)
+HOOK_SUB_GAP = 82        # hook_sub baseline below the punchline's baseline (keeps it where it was at 64px)
+
+
+def hook_type(ctx, spec):
+    """(size, line pitch) for the hook claim. The claim used to be 64px, smaller than the header title (76px), so on
+    a phone the topic name was the loudest text on the autoplay frame. Now it's up to 84px (about 30pt on a phone),
+    shrunk only as far as the longest line needs to fit HOOK_MAXW. META["hook_size"] = 64 restores the old size."""
+    lines = spec.META["hook"]
+    size = spec.META.get("hook_size", HOOK_SIZE)
+    font(ctx, size, True)
+    w = max(ctx.text_extents(l).x_advance for l in lines) or 1
+    size = max(56, min(size, int(size * HOOK_MAXW / w)))
+    return size, max(82, round(size * 1.22))
+
+
 def hook_pop(spec, t):
     """Hook callout tint at time t: on from frame 0, with a flash as the orange punchline pops in."""
     last = len(spec.META["hook"]) - 1
@@ -538,20 +557,25 @@ def draw_frame(spec, tl, t):
     # hook
     if t < tl.hook + 0.4:
         a = 1 - clamp((t - tl.hook + 0.2) / 0.5)
-        y0, gap = (470, 82) if m3 else (760, 95)
+        size, gap = hook_type(ctx, spec)
+        y0 = HOOK_Y0 if m3 else 760
         last = len(M["hook"]) - 1
         for i, line in enumerate(M["hook"]):
             # first line is fully on screen at t=0; the rest land fast, the punchline last with a pop
             k = 1.0 if i == 0 else clamp((t - 0.15 - (i - 1) * 0.3 - (0.15 if i == last else 0)) / 0.2)
             col = ORANGE if i == last else WHITE
             if i == last and 0 < k:
-                pop = 1 + 0.18 * (1 - ease(clamp((t - 0.6 - (last - 1) * 0.3) / 0.25)))
-                ctx.save(); ctx.translate(W / 2, y0 + i * gap - 22); ctx.scale(pop, pop)
-                text(ctx, line, 0, 22, 64, col, alpha=a * k, bold=True, anchor="c"); ctx.restore()
+                font(ctx, size, True)                          # long punchlines pop less, so they stay on screen
+                amp = clamp(HOOK_POPW / max(ctx.text_extents(line).x_advance, 1) - 1, 0.04, 0.18)
+                pop = 1 + amp * (1 - ease(clamp((t - 0.6 - (last - 1) * 0.3) / 0.25)))
+                mid = round(size * 0.34)                       # scale the pop about the line's middle
+                ctx.save(); ctx.translate(W / 2, y0 + i * gap - mid); ctx.scale(pop, pop)
+                text(ctx, line, 0, mid, size, col, alpha=a * k, bold=True, anchor="c"); ctx.restore()
             else:
-                text(ctx, line, W / 2, y0 + i * gap + (1 - ease(k)) * 24, 64, col, alpha=a * k, bold=True, anchor="c")
+                text(ctx, line, W / 2, y0 + i * gap + (1 - ease(k)) * 24, size, col, alpha=a * k, bold=True, anchor="c")
         k = clamp((t - 1.0) / 0.3)
-        text(ctx, M["hook_sub"], W / 2, y0 + len(M["hook"]) * gap + 40, 32, BLUE, alpha=a * k, bold=True, anchor="c", spacing=2)
+        text(ctx, M["hook_sub"], W / 2, y0 + last * gap + HOOK_SUB_GAP, 32, BLUE, alpha=a * k, bold=True, anchor="c",
+             spacing=2)
         if m3:
             parts, cfg = m3
             n = max(p.order for p in parts) + 1

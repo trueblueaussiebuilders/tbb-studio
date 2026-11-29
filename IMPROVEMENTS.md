@@ -87,7 +87,63 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   judge at 5 posts (Backlog #4). Infrastructure is still the weakest category; 022 tries the strongest
   "contradicts what you assume" claim yet ("this bridge was pushed across").
 
+- 2026-11-29: still likes only (insights permission not enabled). 013 post-tensioned slab 31, 008 steel portal frame
+  30, 014 curtain wall 29, 017 shower waterproofing 27, 012 road pavement 24, 004 timber wall frame 23, 015 roof
+  trusses 18, 003 10, 019 transfer beam 10 (1.5 days), 005 9, 016 7, 009 6, 018 6, 011 4, 006 3, 010 1, 020 office
+  partition 0 after ~12 hours (the slowest first half-day since 012), 001/002/007 0. Slow starts are now 4 of the last 5
+  posts (016, 018, 019, 020). Yesterday's theory (hooks about something not on screen) doesn't explain 020: its claim
+  was about the wall shown, with the new orange callout on the studs. A niche commercial topic is the likelier reason
+  for 020, but a fall in reach across the account would look the same, and only views/reach can tell them apart, so
+  the insights permission (Backlog #1) is now the blocker for every content decision. The breakouts (012, 013, 014,
+  017) all pair a familiar thing with a claim that contradicts what people assume; 023 steel re-roof follows that on
+  a common home renovation ("a lighter roof needs more holding down"). Caption question: 017-020 all 0 comments
+  (vs 3 across the 16 posts before); no lift so far, final call after 021.
+
 ## Changelog
+
+### 2026-11-29: Bigger hook claim (64px -> 84px, now the loudest text on frame 0)
+- **What:** the hook's claim lines are drawn at up to 84px (were 64px), so on the autoplay frame the claim is bigger
+  than the 76px title above it instead of smaller (about 30pt on a phone, was 23pt). `hook_type()` in
+  engine/blueprint.py picks the size: 84px unless the longest line is wider than 840px (about 16 characters), in
+  which case the whole hook shrinks to fit. Line pitch grows with the size (82 -> 102px) and the block grows upwards
+  from the same first baseline, so the blue `hook_sub` line stays exactly where it was and the 3D model's clearance is
+  unchanged. The orange punchline's pop-in is capped so it never grows wider than 900px (long punchlines like 012's
+  "IT'S MOSTLY ROCK." pop 7% instead of 18%, short ones keep the full pop). `META["hook_size"] = 64` restores the old
+  size per spec.
+- **Why:** review of 021/022 as a phone viewer: on frame 0 the biggest text was the topic name in the header
+  ("INCREMENTAL LAUNCH", 76px) while the claim that's meant to stop the scroll ("THIS BRIDGE WAS PUSHED ACROSS.")
+  was 64px. The claim is what has to be read in the first second.
+- **Checked:** before/after frames at t = 0 and 1.5s for 021, 022, 023, 001 (19-character line, shrinks to fit) and
+  014 (18 characters); tools/check.py clean on the queue (021, 022, 023) and on 012, 014, 019 (the first try let
+  012's and 014's long punchlines pop past the right edge at t = 0.75s; fixed by capping the pop); 001 reports only
+  its existing mid-video dimension labels; full local build of 021 (next to post): 57.2s, frame 0 / 1.5s / end card
+  as expected, loop back to frame 0 unchanged.
+- **First video:** 021-upstairs-floor (posts 2026-11-29) and every video after it. No spec changes needed.
+- **Rule for new specs:** keep hook lines to 16 characters or less so they show at the full 84px.
+- **Files:** engine/blueprint.py, README.md.
+
+### 2026-11-29: Limiter on the final audio (the hook's first word was clipping)
+- **What:** engine/build.py's final audio chain (`AUDIO_FILTER`) now ends with `alimiter` (limit 0.8, 1ms attack,
+  50ms release, no auto-level) after `loudnorm`.
+- **Why:** found in the full build of 021: the finished file peaked at **+1.3 dBFS** (sample and true peak) at 0.29s,
+  right on the hook's first word. One-pass `loudnorm` overshoots for a moment while it settles on the first loud
+  sound, so every video likely had a short clipped click at the very start of the hook; the mixed track going into
+  it peaked at only 0.98. (Earlier changelog entries quote -1.2 dBFS; those were probably measured differently.)
+- **Checked:** same 021 mix through both chains: old +1.33 dBFS at 0.294s, new -1.50 dBFS (now at 37.9s, a normal
+  voice peak), loudness -16.2 vs -16.3 LUFS, RMS unchanged; full local build of 021: 57.2s, audio and video lengths
+  match; post.yml dry run on the runner's ffmpeg (see below).
+- **First video:** 021-upstairs-floor (posts 2026-11-29). No spec changes.
+- **Files:** engine/build.py.
+
+### 2026-11-29 (content): 023 steel re-roof
+- Section through a house: slab, wall frames, a roof truss with an old concrete tile roof that is stripped (tiles
+  lift off from the ridge down, then the close-spaced tile battens), a scan up each top chord with a repair, tie-down
+  straps at both heels with wind uplift arrows, steel top-hat battens at much wider spacing (the old batten spacing
+  ghosted beside them), safety mesh and foil blanket rolling eave to ridge, the sheets, screws into every batten,
+  ridge capping and new gutters. The result shows uplift arrows and traces the tie-down path from the sheets through
+  the screws, battens, truss, strap and wall to the slab. Slopes are drawn in a local slope frame (`g()`/`slope()`
+  in the spec), mirrored for the right side. 3D: wall strip with seven trusses, chunky straps, battens, blanket and
+  sheets over the far half (trusses left open at the near half), hook callout on the sheets + straps.
 
 ### 2026-11-28: Hook callout: the hook's claim lights up on the 3D model
 - **What:** new optional spec field `META["hook_hot"]`: the build orders (ints) or part kinds (strings) the hook is
@@ -406,8 +462,8 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 3. **Faster 3D rendering in the post build:** 015's render took ~9 min on the runner (2 cores); cache the static
    parts' layer between frames or render the 3D at a lower supersample when it's moving fast. Impact: reliability
    (posts land closer to 7:30pm, more headroom).
-4. **Judge the caption question after ~5 posts** (017-021): compare comments per post with the 16 before it (3 in
-   total; 017 got 0). If no lift, try putting the question as the very first caption line instead. Impact: comments.
+4. **Judge the caption question after 021** (017-020 all 0 comments so far, vs 3 across the 16 before). If 021 also
+   gets none, try the question as the very first caption line instead. Impact: comments.
 5. **On-screen number in the hook** (e.g. "90% OF THIS ROAD IS ROCK") where a safe, general figure exists. Impact: medium.
 6. **Infrastructure hooks:** all three infrastructure posts are at the bottom. Next one should be the most relatable
    (a bridge or road people use daily) with a surprise claim, or try a "you drive over this every day" framing.
@@ -434,6 +490,13 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 18. **Hook claims about what's on screen:** when writing hooks, prefer a claim about the thing the model shows
     ("this bridge was pushed across") over one about something hidden ("stands on hidden piles"), and always set
     `hook_hot`. Impact: content rule; judge against likes on 020-022.
+
+19. **Auto-frame the 3D model in the hook:** some models sit small and low under the hook (023 ~740px wide, 022 a
+    long thin strip). Fit `cy_hook`/scale from the model's screen box so every hook model fills the space under the
+    `hook_sub` line. Impact: medium; the model is half of frame 0.
+20. **Title steps back during the hook:** draw the header title smaller (or as a tag) for the hook's ~3.5s, full size
+    from step 1, so the claim has no competition at all. Try only if views data shows hook retention is weak.
+    Impact: low-medium.
 
 ## Tried and dropped
 
