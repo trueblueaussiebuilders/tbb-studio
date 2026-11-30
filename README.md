@@ -47,6 +47,10 @@ with `META["replay_sfx"] = False`).
 `META["hook_hot"]`: the build orders (ints) or part kinds (strings) the hook's claim is about, e.g. `[3]` or
 `["steel"]`. Those parts glow orange on the 3D model from frame 0 of the hook (flashing with the punchline), on the
 cover, and as the end card loops back; set it on every new video with a model.
+The 3D renderer fades parts with distance (far faces towards the background, far edges dimmer, near edges a touch
+brighter) so models read as 3D on a phone; the ground and the hook's callout parts are not faded
+(`FOG = False` in engine/three_d.py turns it off). Materials (`kind=`): timber, concrete, steel, ground, eps, brick,
+glass, precast, membrane, board, sand, pipe.
 `META["question"]`: one short, easy-to-answer question; the caption puts it right after the first line (visible before
 "... more") to invite comments. Build the caption with `python -m engine.build videos/<slug> --caption-only`.
 The hook claim is drawn at up to 84px (bigger than the title), shrinking only if its longest line is over about 16

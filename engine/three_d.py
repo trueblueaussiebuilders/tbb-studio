@@ -78,6 +78,10 @@ LIGHT_V = _norm((-0.4, 0.8, -0.5))   # in view space (depth axis points away)
 FILL = {"timber": 0.10, "concrete": 0.05, "steel": 0.16, "ground": 0.03, "eps": 0.22, "brick": 0.12, "glass": 0.30, "precast": 0.17, "membrane": 0.45, "board": 0.34, "sand": 0.26, "pipe": 0.20}
 
 
+FOG = True                           # depth cue on (see render)
+FOG_FACE = 0.5                       # faces at the far end of the model move 50% towards the background
+FOG_EDGE = (1.15, 0.4)               # edge brightness x1.15 at the near end of the model, x0.4 at the far end
+
 SS = 2                               # supersample factor for the 3D layer (anti-aliasing)
 _TRIS = [(0, 1, 2), (0, 2, 3)]       # split each quad face into two triangles
 _EDGES = sorted({tuple(sorted((f[k], f[(k + 1) % 4]))) for f in FACES for k in range(4)})  # 12 unique box edges
@@ -170,6 +174,13 @@ def render(ctx, parts, cam, alpha=1.0, highlight=None, appear=None, ghost=None, 
     vis_parts = [(cz, part, vv, [((x - bx0) * SS, (y - by0) * SS) for x, y in sp], a)
                  for cz, part, vv, sp, a in vis_parts]
 
+    # depth cue: parts further from the camera fade towards the background (faces) and get fainter edges, so the
+    # model reads as 3D at phone size. The range comes from the whole model (not just what's built yet), so it
+    # doesn't jump as parts drop in. The ground (base parts) is left as it was.
+    dz = [cam.view(p)[2] for part in parts if not part.base for p in part.v]
+    z_near, z_far = (min(dz), max(dz)) if dz else (0.0, 1.0)
+    fog = lambda z: clamp((z - z_near) / max(z_far - z_near, 1.0)) if FOG else 0.0
+
     ghosts = [g for g in vis_parts if ghost and ghost(g[1])]
     vis_parts = [g for g in vis_parts if not (ghost and ghost(g[1]))]
     for cz, part, vv, sp, a in vis_parts:
@@ -182,6 +193,8 @@ def render(ctx, parts, cam, alpha=1.0, highlight=None, appear=None, ghost=None, 
             if _dot(n, fc) >= 0: continue                              # faces away from the camera
             shade = 0.35 + 0.65 * max(0.0, _dot(n, LIGHT_V))           # light from upper-left-front
             col = mix(BG, BLUE, FILL.get(part.kind, 0.1) + 0.25 * shade)
+            if not part.base and not (hot_fill and highlight and highlight(part)):
+                col = mix(col, BG, FOG_FACE * fog(fc[2]))
             if hot_fill and highlight and highlight(part):
                 col = mix(col, ORANGE, clamp(hot_fill * hot_mix) * (0.55 + 0.45 * shade))
             P = [sp[i] for i in f]; D = [vv[i][2] for i in f]
@@ -196,7 +209,8 @@ def render(ctx, parts, cam, alpha=1.0, highlight=None, appear=None, ghost=None, 
         ea = a * (0.8 + 0.15 * hot_mix if hot else 0.8)
         ew = (1.6 if part.kind != "ground" else 1.0) * (1 + 0.4 * hot_mix * bool(hot_fill) if hot else 1) * SS / 2.0
         for i, j in _EDGES:
-            _seg(pcol, acov, zb, sp[i], sp[j], vv[i][2], vv[j][2], edge, ea, ew)
+            ef = 1.0 if part.base or hot else FOG_EDGE[0] + (FOG_EDGE[1] - FOG_EDGE[0]) * fog((vv[i][2] + vv[j][2]) / 2)
+            _seg(pcol, acov, zb, sp[i], sp[j], vv[i][2], vv[j][2], edge, ea * ef, ew)
 
     for cz, part, vv, sp, a in ghosts:                               # x-ray: not built yet
         for i, j in _EDGES:

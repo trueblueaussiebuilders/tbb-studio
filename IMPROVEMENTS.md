@@ -99,7 +99,35 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   a common home renovation ("a lighter roof needs more holding down"). Caption question: 017-020 all 0 comments
   (vs 3 across the 16 posts before); no lift so far, final call after 021.
 
+- 2026-11-30: still likes only (insights permission not enabled). 013 post-tensioned slab 31, 008 steel portal frame
+  30, 014 curtain wall 29, 017 shower waterproofing 29, 012 road pavement 24, 004 timber wall frame 23, 015 roof
+  trusses 18, 003 10, 019 transfer beam 10, 005 9, 016 7, 009 6, 018 6, 020 office partition 4 (1.5 days), 011 4,
+  006 3, 010 1, 021 upstairs floor 0 after ~12 hours, 001/002/007 0. 021 is the slowest first half-day since 012 and
+  the fifth slow start in the last six posts (016, 018, 019, 020, 021; only 017 broke out). 021 had a "contradicts what
+  you assume" claim on a familiar topic, so the hook form alone doesn't explain it; an account-wide drop in reach is
+  now at least as likely, and only views/reach can tell (Backlog #1 is still the blocker). Caption question: 017-021
+  all 0 comments (5 posts); 021 is young, final call on the next run. 024 house sewer drain keeps the proven form
+  (familiar thing + claim about the thing on screen: "this pipe would be squashed without sand").
+
 ## Changelog
+
+### 2026-11-30: Depth cue on the 3D model (near parts bright, far parts recede)
+- **What:** `render()` in engine/three_d.py now fades each part by its distance from the camera across the model's
+  own depth range: faces move up to 50% towards the background at the far end, edges go from 1.15x brightness at the
+  near end to 0.4x at the far end (`FOG_FACE`, `FOG_EDGE`; `FOG = False` turns it off). The range comes from the whole
+  model, not just the parts built so far, so nothing jumps as parts drop in. The ground (base parts) and the hook's
+  orange callout parts are left exactly as before, so the claim's parts stay the loudest thing on frame 0.
+- **Why:** review of 022/023 and the new 024 as a phone viewer: every model was drawn with the same edge brightness
+  front to back, so frame-heavy models (023's trusses, 008's portal frames, 014's floors) read as a flat tangle of
+  white lines at phone size. Far members now sit back and the near ones carry the shape, like a lit render. Visual
+  step in the existing style, not a redesign.
+- **Checked:** before/after crops of the hook (t = 1.5s) and end card (t = 42s) for 008, 014, 022, 023, 024: the far
+  frames/trusses/abutment recede, near edges unchanged or slightly brighter, hook callouts unchanged; tools/check.py
+  --queue clean (022, 023, 024); full local build of 022 (next to post): 53.9s, audio and video lengths match,
+  -16.3 LUFS, peak -1.7 dBFS, frame 0 / 1.5s / last frame as expected (loop intact); render time unchanged (5 frames
+  of 023: 10.8s off vs 10.7s on).
+- **First video:** 022-incremental-launch (posts 2026-11-30) and every video with a 3D model. No spec changes.
+- **Files:** engine/three_d.py, README.md.
 
 ### 2026-11-30 (content): 024 house sewer drain + "sand" / "pipe" 3D materials
 - Long section from the house (slab, floor waste, drain out under the edge beam) to the sewer main: the trench is dug,
@@ -502,13 +530,18 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     ("this bridge was pushed across") over one about something hidden ("stands on hidden piles"), and always set
     `hook_hot`. Impact: content rule; judge against likes on 020-022.
 
-19. **Auto-frame the 3D model in the hook:** some models sit small and low under the hook (023 ~740px wide, 022 a
-    long thin strip). Fit `cy_hook`/scale from the model's screen box so every hook model fills the space under the
-    `hook_sub` line. Impact: medium; the model is half of frame 0.
-20. **Title steps back during the hook:** draw the header title smaller (or as a tag) for the hook's ~3.5s, full size
+19. **Title steps back during the hook:** draw the header title smaller (or as a tag) for the hook's ~3.5s, full size
     from step 1, so the claim has no competition at all. Try only if views data shows hook retention is weak.
     Impact: low-medium.
+20. **Depth cue, phase 2:** a soft contact shadow under the model on the ground plate, and per-pixel (not per-part)
+    fade for very long parts (022's deck, 024's trench). Impact: low-medium; more "rendered" look.
+21. **Cover check at grid size:** render the 3:4 grid crop of the last 9 covers side by side and see whether the
+    orange title strip (same on every tile) is outshouting the headline. Impact: profile visits -> follows.
 
 ## Tried and dropped
 
-(none yet)
+- 2026-11-30: **Auto-frame the 3D model in the hook** (was Backlog #19). Measured before building: the finished
+  models' screen boxes over the hook's turn already span 660-940px wide (the ground plate fills the width); fitting
+  each into the free band (90-990 x 800-1490) would enlarge most by only 0-15% (021 1.36x, 003 1.31x are the
+  exceptions). Not worth the loop/end-card risk; the models looked small because the far parts and ground are faint,
+  which the depth cue addresses instead. Revisit per video via `cfg["scale"]` when a model is clearly small.
