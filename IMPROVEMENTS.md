@@ -101,6 +101,17 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-11-30 (content): 024 house sewer drain + "sand" / "pipe" 3D materials
+- Long section from the house (slab, floor waste, drain out under the edge beam) to the sewer main: the trench is dug,
+  sand bedding spread and compacted (plate compactor pass), three PVC lengths drop in with glued joints and a FALL
+  arrow, an inspection opening riser with a drain rod going in, an overflow relief gully whose grate sits below floor
+  level (a blockage makes the water back up and spill at the grate), a water test with a plug and an INSPECTED stamp,
+  the sand surround, then backfill in two compacted layers. A cross-section inset in the top band follows every step;
+  in the result a second inset ("WITHOUT SAND") squashes the pipe under the load arrows beside the "WITH SAND" one,
+  which is the hook's payoff. 3D: x-ray trench (back ground plate + cut face only) with bare pipe near the house, sand
+  surround over the middle, backfill at the far end; round pipes are built from 10 slats (`_pipe()` in the spec).
+  New `kind="sand"` and `kind="pipe"` fills in engine/three_d.py.
+
 ### 2026-11-29: Bigger hook claim (64px -> 84px, now the loudest text on frame 0)
 - **What:** the hook's claim lines are drawn at up to 84px (were 64px), so on the autoplay frame the claim is bigger
   than the 76px title above it instead of smaller (about 30pt on a phone, was 23pt). `hook_type()` in
