@@ -20,7 +20,7 @@ META = {
         ("SHAFT WALLS", "The stair shaft walls go up first. These are usually concrete core walls."),
         ("LANDINGS", "Landings go in at each end, each with a ledge ready to carry the stairs."),
         ("MADE OFF-SITE", "The flight is cast in a factory mould, steps and all, then trucked to site."),
-        ("CRANE LIFT", "A crane lifts the flight by cast-in lifting points and lowers it into the shaft."),
+        ("CRANE LIFT", "A crane lifts the flight by its lifting points and lowers it into the shaft."),
         ("BEARING PADS", "Bearing pads go on the ledges, so the flight never sits concrete on concrete."),
         ("LAND + LOCATE", "The flight is lowered onto the pads. Steel dowels go into holes at each end."),
         ("GROUT", "The dowel holes are filled with grout, locking the flight in place."),

@@ -230,13 +230,19 @@ def stamp(ctx, label, x, y, p, col, fade=0.0, angle=-0.12):
 
 
 # ---------------------------------------------------------------- caption
+QUESTION_FIRST = True    # the caption question opens the caption (was: after the first line)
+
+
 def caption(spec):
-    """The Instagram caption. If META["question"] is set (one short, easy-to-answer question), it goes right after
-    the first line, so it shows in the feed preview before "... more" and invites a comment. Older specs without
-    the field get their CAPTION unchanged."""
+    """The Instagram caption. If META["question"] is set (one short, easy-to-answer question), it now opens the
+    caption: Reels show only the caption's first line over the video (cut off before "... more"), so a question in
+    the second paragraph was never seen by most viewers (0 comments on 017-021 with it there).
+    META["question_at"] = "second" puts it back after the first line. Specs without a question are unchanged."""
     cap = spec.CAPTION.strip("\n")
     q = spec.META.get("question", "").strip()
     if not q: return cap
+    if QUESTION_FIRST and spec.META.get("question_at", "first") == "first":
+        return q + "\n\n" + cap
     first, sep, rest = cap.partition("\n")
     return first + "\n\n" + q + ("\n" + rest if sep else "")
 
@@ -685,6 +691,45 @@ def draw_frame(spec, tl, t):
 
 
 # ---------------------------------------------------------------- cover / thumbnail
+COVER_BAND_X = (70, 1010)         # the cover's model fills this band: left/right ...
+COVER_GAP = (54, 1388)             # ... from this far under the headline's last baseline down to just above the strip
+COVER_FIT_MAX = 1.45               # never enlarge more than this over the spec's own cover_scale
+
+
+def _model_box(spec, cy, yaw, scale_mul):
+    """Screen box (x0, y0, x1, y1) of the whole finished model (ground included) for the given camera."""
+    from engine import three_d as td
+    parts, cfg = _model(spec)
+    cam = td.Camera(cfg["target"], yaw, cfg.get("pitch", 18), cfg["dist"], cfg["scale"] * scale_mul, 540, cy)
+    pts = []
+    for p in parts:
+        vv = [cam.view(v) for v in p.v]
+        if min(v[2] for v in vv) <= 1: continue
+        pts += [cam.proj(v) for v in vv]
+    if not pts: return None
+    return min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)
+
+
+def cover_fit(spec, cy, yaw, scale_mul, head_base):
+    """(cy, scale_mul) that make the cover's 3D model fill the free band between the headline and the title strip.
+    Hand-set cover_scale values left many models small at profile-grid size (a tile is ~1/8 of the cover's width on a
+    phone), with empty space above and below. The model is scaled about the camera's centre column (x = 540), so the
+    fit respects its own left/right extents, and is centred vertically in the band. Never shrinks a model that fits,
+    never enlarges past COVER_FIT_MAX x the spec's cover_scale. Opt out per spec with META["cover_fit"] = False."""
+    b = _model_box(spec, cy, yaw, scale_mul)
+    if not b: return cy, scale_mul
+    x0, y0, x1, y1 = b
+    top, bot = head_base + COVER_GAP[0], COVER_GAP[1]
+    lim = [COVER_FIT_MAX, (bot - top) / max(y1 - y0, 1)]
+    if x0 < 540: lim.append((540 - COVER_BAND_X[0]) / (540 - x0))
+    if x1 > 540: lim.append((COVER_BAND_X[1] - 540) / (x1 - 540))
+    k = min(lim)
+    if k < 1 and y0 >= top and y1 <= bot and x0 >= COVER_BAND_X[0] and x1 <= COVER_BAND_X[1]: k = 1.0
+    # screen y about the camera centre scales by k: y' = cy' + (y - cy) * k; centre the box in the band
+    ncy = (top + bot) / 2 - ((y0 + y1) / 2 - cy) * k
+    return ncy, scale_mul * k
+
+
 def draw_cover(spec, tl):
     """Reel cover: big headline + finished drawing + title strip.
     Key content sits inside the centre 1080x1440 so the 3:4 profile-grid crop keeps it."""
@@ -700,8 +745,11 @@ def draw_cover(spec, tl):
     if _model(spec):
         cfg = _model(spec)[1]
         hl = hook_hot(spec)
-        _draw3d(ctx, spec, cfg.get("cy_cover", 1000) + (len(lines) - 2) * 40, cfg["yaw"] - 8, scale_mul=cfg.get("cover_scale", 1.0),
-                highlight=hl, hot_fill=HOT_FILL if hl else 0.0)
+        cy = cfg.get("cy_cover", 1000) + (len(lines) - 2) * 40
+        sm = cfg.get("cover_scale", 1.0)
+        if M.get("cover_fit", True):
+            cy, sm = cover_fit(spec, cy, cfg["yaw"] - 8, sm, 400 + (len(lines) - 1) * (size + 18))
+        _draw3d(ctx, spec, cy, cfg["yaw"] - 8, scale_mul=sm, highlight=hl, hot_fill=HOT_FILL if hl else 0.0)
     else:
         ctx.save(); ctx.translate(81, 330 + (len(lines) - 2) * 60); ctx.scale(0.85, 0.85)
         spec.draw_section(ctx, tl.end0 - 0.05, tl)

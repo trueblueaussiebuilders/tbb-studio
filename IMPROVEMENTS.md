@@ -109,7 +109,51 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   all 0 comments (5 posts); 021 is young, final call on the next run. 024 house sewer drain keeps the proven form
   (familiar thing + claim about the thing on screen: "this pipe would be squashed without sand").
 
+- 2026-12-01: still likes only (insights permission not enabled). 013 post-tensioned slab 31, 008 steel portal frame
+  30, 014 curtain wall 29, 017 shower waterproofing 29, 012 road pavement 24, 004 timber wall frame 23, 015 roof
+  trusses 18, 003 10, 019 transfer beam 10, 005 9, 016 7, 009 6, 018 6, 020 office partition 4, 011 4, 006 3,
+  022 incremental launch 3 after ~12 hours, 010 1, 021 upstairs floor 0 after 1.5 days, 001/002/007 0. Slow starts are
+  now 6 of the last 7 posts (only 017 broke out). 022 had the strongest "contradicts what you assume" claim yet, on the
+  weakest category, so neither the hook form nor the category explains the run of slow starts; an account-wide fall
+  in reach is the likeliest single cause, and only views/reach can confirm it (Backlog #1). Caption question, final
+  call: 017-021 got 0 comments across 5 posts with the question as the caption's second paragraph, which Reels never
+  shows over the video (only the first line is shown before "... more"). Moved it to the caption's first line from
+  023 (posts tonight); judge comments on 023-027. 025 precast stairs keeps the proven form (familiar thing + claim
+  about the thing on screen: "these stairs were craned in in one piece").
+
 ## Changelog
+
+### 2026-12-01: Cover model auto-fit + caption question opens the caption
+- **What:** (1) `cover_fit()` in engine/blueprint.py: the cover's 3D model is now scaled and centred to fill the band
+  between the headline's last line and the orange title strip (x 70-1010, from 54px under the headline to y 1388),
+  instead of the hand-set `cy_cover` / `cover_scale`. It measures the finished model's screen box (`_model_box()`),
+  scales about the camera's centre column so its own left/right extents are respected, centres it vertically, never
+  enlarges past 1.45x the spec's `cover_scale` and never shrinks a model that already fits. `META["cover_fit"] = False`
+  restores the old placement. (2) `caption()`: `META["question"]` now opens the caption (it was after the first line);
+  `META["question_at"] = "second"` restores the old place. `QUESTION_FIRST` switches it off engine-wide.
+- **Why:** (1) review of the last 9 covers as 3:4 profile-grid tiles (about 1/8 of the cover's width on a phone):
+  headlines and the title strip read well, but most models sat small in the middle with empty bands above and below
+  (020 office partition, 019 transfer beam, 023 steel re-roof). The model is what makes a tile look like a 3D build
+  rather than a text card. Backlog #21 (the orange strip was checked too: it doesn't outshout the headline, kept).
+  (2) Backlog #4, final call: 0 comments on 017-021 with the question in the second paragraph. Reels show only the
+  first caption line over the video, so the question was invisible to most viewers.
+- **Checked:** before/after grid of the 9 newest covers and the 9 before them: models fill the band (023 x1.32, 020
+  x1.27, 021 x1.22, 025 x1.21, 019 x1.17, 014 x1.11; wide models like 008, 018, 022, 024 stay within 3% of their old
+  size), nothing touches the headline, strip or frame border; covers of every video 001-025 build;
+  tools/check.py --queue clean (023, 024, 025; includes the cover's safe-area check), 008/014/019 no cover issues;
+  captions of 023-025 open with the question, older specs (008) unchanged; full local build of 023 (next to post).
+- **First video:** 023-steel-re-roof (posts 2026-12-01) for both. No spec changes needed.
+- **Files:** engine/blueprint.py, README.md.
+
+### 2026-12-01 (content): 025 precast stairs
+- Section through a stair shaft: core walls rise (STAIR SHAFT dimension), landings at each end with orange ledges,
+  the flight drawn high above its seat inside a factory mould with concrete filling it, then a crane hook and two
+  slings to cast-in lifting points lower it (orange while it's on the crane), bearing pads on both ledges, dowels
+  standing up out of the ledges and the flight set down over them (touch-down rings), grout filling the dowel holes,
+  a handrail with posts and an orange dot walking up the stair one riser at a time under an "IN USE" stamp. The
+  result pulses load arrows at both bearings: "CRANED IN. ONE PIECE." 3D: a two-storey dog-leg stair core (back and
+  end walls, a short side wall), four precast flights built as stepped boxes on a sloped waist, half and floor
+  landings, steel handrails; hook callout on the four flights.
 
 ### 2026-11-30: Depth cue on the 3D model (near parts bright, far parts recede)
 - **What:** `render()` in engine/three_d.py now fades each part by its distance from the camera across the model's
@@ -501,8 +545,8 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 3. **Faster 3D rendering in the post build:** 015's render took ~9 min on the runner (2 cores); cache the static
    parts' layer between frames or render the 3D at a lower supersample when it's moving fast. Impact: reliability
    (posts land closer to 7:30pm, more headroom).
-4. **Judge the caption question after 021** (017-020 all 0 comments so far, vs 3 across the 16 before). If 021 also
-   gets none, try the question as the very first caption line instead. Impact: comments.
+4. **Judge the question-first caption on 023-027** (shipped 2026-12-01). If they still get no comments, drop the
+   question and try a pinned comment or an on-screen prompt instead (the on-screen one needs Mathew's OK). Impact: comments.
 5. **On-screen number in the hook** (e.g. "90% OF THIS ROAD IS ROCK") where a safe, general figure exists. Impact: medium.
 6. **Infrastructure hooks:** all three infrastructure posts are at the bottom. Next one should be the most relatable
    (a bridge or road people use daily) with a surprise claim, or try a "you drive over this every day" framing.
@@ -535,8 +579,8 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     Impact: low-medium.
 20. **Depth cue, phase 2:** a soft contact shadow under the model on the ground plate, and per-pixel (not per-part)
     fade for very long parts (022's deck, 024's trench). Impact: low-medium; more "rendered" look.
-21. **Cover check at grid size:** render the 3:4 grid crop of the last 9 covers side by side and see whether the
-    orange title strip (same on every tile) is outshouting the headline. Impact: profile visits -> follows.
+21. **Cover, phase 2:** the strip's small "HOW IT'S BUILT // STEP BY STEP" line is unreadable at grid size; replace it
+    with a category tag (e.g. "STRUCTURAL") in bigger type so the grid shows the series mix. Impact: low-medium.
 
 ## Tried and dropped
 

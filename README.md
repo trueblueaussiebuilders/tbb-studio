@@ -51,8 +51,10 @@ The 3D renderer fades parts with distance (far faces towards the background, far
 brighter) so models read as 3D on a phone; the ground and the hook's callout parts are not faded
 (`FOG = False` in engine/three_d.py turns it off). Materials (`kind=`): timber, concrete, steel, ground, eps, brick,
 glass, precast, membrane, board, sand, pipe.
-`META["question"]`: one short, easy-to-answer question; the caption puts it right after the first line (visible before
-"... more") to invite comments. Build the caption with `python -m engine.build videos/<slug> --caption-only`.
+`META["question"]`: one short, easy-to-answer question; the caption opens with it (Reels show only the first caption
+line over the video) to invite comments; `META["question_at"] = "second"` puts it after the first line instead.
+The cover's 3D model is fitted automatically to fill the band between the headline and the title strip (up to 1.45x
+the spec's `cover_scale`, centred in the band); `META["cover_fit"] = False` uses the hand-set `cy_cover`/`cover_scale`. Build the caption with `python -m engine.build videos/<slug> --caption-only`.
 The hook claim is drawn at up to 84px (bigger than the title), shrinking only if its longest line is over about 16
 characters; keep hook lines to 16 characters or less (`META["hook_size"] = 64` restores the old size).
 Keep `NARRATION["hook"]` to one or two short sentences (about 12 words, no "Here's how": `hook_sub` says it on screen)
