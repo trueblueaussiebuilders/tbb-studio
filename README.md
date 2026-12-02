@@ -47,6 +47,10 @@ with `META["replay_sfx"] = False`).
 `META["hook_hot"]`: the build orders (ints) or part kinds (strings) the hook's claim is about, e.g. `[3]` or
 `["steel"]`. Those parts glow orange on the 3D model from frame 0 of the hook (flashing with the punchline), on the
 cover, and as the end card loops back; set it on every new video with a model.
+`META["hook_tag"]`: 2-3 words naming those parts (e.g. `"SAND SURROUND"`, up to ~18 characters). An orange leader +
+tag points at them on frame 0 of the hook (so the claim reads with the sound off) and fades back in at the end of the
+end card for the loop. The engine finds clear space for it automatically (off the structure, under the hook text,
+clear of the Reels UI); if there's none, the tag is skipped. Set it on every new video with `hook_hot`.
 The 3D renderer fades parts with distance (far faces towards the background, far edges dimmer, near edges a touch
 brighter) so models read as 3D on a phone; the ground and the hook's callout parts are not faded
 (`FOG = False` in engine/three_d.py turns it off). Materials (`kind=`): timber, concrete, steel, ground, eps, brick,

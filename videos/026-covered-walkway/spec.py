@@ -15,6 +15,7 @@ META = {
     "question": "Did your school have covered walkways like this? Tell us below.",
     "hook_start": 0.85,                # frame 0: frame and roof sheets already on (the roof is the claim)
     "hook_hot": [6],                   # hook callout: the roof sheets
+    "hook_tag": "LIGHT METAL ROOF",   # hook tag: names the callout parts on the model
     "xray": {"after_step": 4, "upto": 4, "hot": [4]},   # frame up to the rafters; purlins, roof and gutter to come
     "steps": [
         ("PIER FOOTINGS", "Holes are bored and filled with concrete. Bolts are cast into the top."),

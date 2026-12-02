@@ -15,6 +15,7 @@ META = {
     "question": "Have you ever spotted the joint at each end of a concrete stair? Tell us below.",
     "hook_start": 0.6,                 # frame 0: shaft walls, landings and the first flights already in place
     "hook_hot": [3, 5, 7, 9],          # hook callout: the four precast flights (the parts that were craned in)
+    "hook_tag": "PRECAST FLIGHTS",    # hook tag: names the callout parts on the model
     "xray": {"after_step": 6, "upto": 4, "hot": [3]},    # first flight seated; the rest of the core still to come
     "steps": [
         ("SHAFT WALLS", "The stair shaft walls go up first. These are usually concrete core walls."),

@@ -15,6 +15,7 @@ META = {
     "question": "Do you know where your overflow gully is? Tell us below.",
     "hook_start": 0.8,                 # frame 0: bedding, pipe, risers and the sand surround already in (orange)
     "hook_hot": [1, 7],                # hook callout: the sand bedding + surround around the pipe
+    "hook_tag": "SAND SURROUND",      # hook tag: names the callout parts on the model
     "xray": {"after_step": 4, "upto": 5, "hot": [5]},   # pipe + inspection opening in, gully and sand still to come
     "steps": [
         ("DIG THE TRENCH", "A trench is dug from the house to the sewer connection point."),

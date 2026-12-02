@@ -121,7 +121,51 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   023 (posts tonight); judge comments on 023-027. 025 precast stairs keeps the proven form (familiar thing + claim
   about the thing on screen: "these stairs were craned in in one piece").
 
+- 2026-12-02: still likes only (insights permission still not enabled: the 12-01 insights run again got "(#10)
+  Application does not have permission"). 013 post-tensioned slab 31, 008 steel portal frame 30, 014 curtain wall 29,
+  017 shower waterproofing 29, 012 road pavement 24, 004 timber wall frame 23, 015 roof trusses 18, 003 10, 019 10,
+  005 9, 016 7, 009 6, 018 6, 022 incremental launch 5 (1.5 days), 020 4, 011 4, 006 3, 023 steel re-roof 2 after
+  ~12 hours, 010 1, 021 upstairs floor 0 (2.5 days), 001/002/007 0. Slow starts are now 7 of the last 8 posts; 023
+  was the first with the cover auto-fit and the question as the caption's first line, and has 0 comments so far
+  (judging comments on 023-027). Every recent hook form has now started slowly, so the run of slow starts still
+  looks account-wide rather than about any one video; views/reach (Backlog #1) remain the blocker. Today's change
+  makes the claim readable with the sound off (a tag naming the orange parts on frame 0), the one hook gap left
+  from the phone review. 026 covered walkway keeps the proven form (familiar thing + claim about the thing on screen:
+  "this roof wants to fly away").
+
 ## Changelog
+
+### 2026-12-02: Hook tag: the claim's parts are named on the 3D model
+- **What:** `META["hook_tag"]` (2-3 words, e.g. "SAND SURROUND") draws an orange leader from the hook's callout parts
+  (`hook_hot`) to a 32px orange tag on a dark plate, on frame 0 of the hook (it pops slightly with the punchline's
+  flash and fades out with the hook) and fading back in over the last 1.4s of the end card, so the loop into frame 0
+  stays seamless. `hook_tag_layout()` in engine/blueprint.py places it once per video: it renders the finished
+  model's silhouette over the hook's turn (frame-0 angle, +7, +14 degrees; the ground plate doesn't count), keeps the
+  plate clear of it by 14px, under the hook text, above the Reels UI (y 1520) and left of the Reels buttons (x 930),
+  and picks the visible callout face (checked against the rendered orange pixels, preferring parts already built on
+  frame 0) and free spot with the shortest leader. The leader tracks that same face as the model turns. Specs
+  without `hook_tag` are unchanged. tools/check.py doesn't count the tag's own plate as "3D model covers text".
+- **Why:** Backlog #17. Reviewing 024-026 as a muted phone viewer: frame 0 shows only the first hook line ("THIS
+  PIPE WOULD") and an orange-tinted model, and the orange tint alone doesn't say which part the claim is about or
+  what it's called; most Reels start muted. The tag names it on the very first frame.
+- **Checked:** before/after frame 0, end of hook and last end-card frame for 024, 025, 026: the tag sits on clear
+  space (024 beside the trench, 025 on the ground plate beside the bottom flight, 026 above the roof), never touches
+  the hook text or Reels areas, follows the part as the model turns, fades out with the hook, and is back for the
+  loop. 025 first fell back to no tag (its tall stair core leaves no room above or below), which led to the
+  silhouette search. tools/check.py --queue clean (024, 025, 026); frames of 024-026 plus older specs 001, 006, 008
+  build unchanged; full local build of 024 (next to post).
+- **First video:** 024-house-sewer-drain (posts 2026-12-02). Added `hook_tag` to 024, 025, 026.
+- **Files:** engine/blueprint.py, tools/check.py, README.md, videos/024-026 spec.py.
+
+### 2026-12-02 (content): 026 covered walkway
+- Section across a school covered walkway: earth and ground line, two bored pier holes filled with concrete from the
+  bottom up and cast-in bolts standing out of them, steel posts rising off the bolts with base plates and nuts, beams
+  shown cut on the post tops (bolt dots), a rafter drawn across with a FALL arrow, C-section purlins popping on, a
+  corrugated roof sheet drawn on from the high side with screws dropping in at every purlin, a gutter and a downpipe
+  down the low post into a dashed stormwater line, and the concrete path poured between the posts. The result pulses
+  orange uplift arrows over the roof and blue hold-down arrows in the piers: "HELD DOWN, NOT JUST UP." 3D: four bays,
+  pier tops, steel posts with base plates, beams, sloping rafters, purlins, four roof sheet runs (hook callout + tag
+  "LIGHT METAL ROOF"), gutter, downpipes, path slab.
 
 ### 2026-12-01: Cover model auto-fit + caption question opens the caption
 - **What:** (1) `cover_fit()` in engine/blueprint.py: the cover's 3D model is now scaled and centred to fill the band
@@ -568,19 +612,19 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 16. **3D materials that read at a glance:** insulation and linings look alike in the blue palette; a hatched or
     dotted face fill for batts would help (020). Impact: low.
 
-17. **Hook callout, phase 2:** a short orange leader + 2-3 word tag on the 3D model in the hook (e.g. "GAP",
-    "STEEL WEBS"), placed from the hot parts' screen box. Impact: medium; makes the claim readable without sound.
-18. **Hook claims about what's on screen:** when writing hooks, prefer a claim about the thing the model shows
+17. **Hook claims about what's on screen:** when writing hooks, prefer a claim about the thing the model shows
     ("this bridge was pushed across") over one about something hidden ("stands on hidden piles"), and always set
     `hook_hot`. Impact: content rule; judge against likes on 020-022.
 
-19. **Title steps back during the hook:** draw the header title smaller (or as a tag) for the hook's ~3.5s, full size
+18. **Title steps back during the hook:** draw the header title smaller (or as a tag) for the hook's ~3.5s, full size
     from step 1, so the claim has no competition at all. Try only if views data shows hook retention is weak.
     Impact: low-medium.
-20. **Depth cue, phase 2:** a soft contact shadow under the model on the ground plate, and per-pixel (not per-part)
+19. **Depth cue, phase 2:** a soft contact shadow under the model on the ground plate, and per-pixel (not per-part)
     fade for very long parts (022's deck, 024's trench). Impact: low-medium; more "rendered" look.
-21. **Cover, phase 2:** the strip's small "HOW IT'S BUILT // STEP BY STEP" line is unreadable at grid size; replace it
+20. **Cover, phase 2:** the strip's small "HOW IT'S BUILT // STEP BY STEP" line is unreadable at grid size; replace it
     with a category tag (e.g. "STRUCTURAL") in bigger type so the grid shows the series mix. Impact: low-medium.
+21. **Hook tag, phase 2:** show the tag on the cover too (it reads at full size, maybe not at grid size), and let
+    the x-ray interlude tag the step's orange parts the same way (e.g. "FIRST FLIGHT SEATED"). Impact: low-medium.
 
 ## Tried and dropped
 

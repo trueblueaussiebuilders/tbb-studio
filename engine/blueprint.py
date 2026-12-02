@@ -331,6 +331,135 @@ def hook_pop(spec, t):
     return HOT_FILL + HOT_POP * k
 
 
+HOOK_TAG_SIZE = 32       # hook tag text px (leader labels are 28px)
+HOOK_TAG_GAP = 40        # px between the whole model's screen box and the tag plate
+HOOK_TAG_BOTTOM = 1520   # the tag plate stays above this (the Reels caption/UI covers the bottom 20%)
+HOOK_TAG_X = (90, 930)   # ... and inside these (the Reels buttons sit over the right edge)
+
+
+def _hot_faces(spec, cam):
+    """Screen points (part index, face index, (x, y)) of the camera-facing faces of the hook's callout parts."""
+    from engine import three_d as td
+    hl = hook_hot(spec)
+    parts = _model(spec)[0]
+    out = []
+    for pi, p in enumerate(parts):
+        if not hl(p): continue
+        vv = [cam.view(v) for v in p.v]
+        if min(v[2] for v in vv) <= 1: continue
+        cv = tuple(sum(v[j] for v in vv) / 8 for j in range(3))
+        for fi, f in enumerate(td.FACES):
+            vf = [vv[i] for i in f]
+            fc = tuple(sum(v[j] for v in vf) / 4 for j in range(3))
+            n = td._norm(td._cross(td._sub(vf[1], vf[0]), td._sub(vf[3], vf[0])))
+            if td._dot(n, td._sub(fc, cv)) < 0: n = (-n[0], -n[1], -n[2])
+            if td._dot(n, fc) >= 0: continue                         # faces away from the camera
+            out.append((pi, fi, cam.proj(fc)))
+    return out
+
+
+def _tag_cam(spec, cy, yaw):
+    from engine import three_d as td
+    cfg = _model(spec)[1]
+    return td.Camera(cfg["target"], yaw, cfg.get("pitch", 18), cfg["dist"], cfg["scale"], 540, cy)
+
+
+def _model_layer(spec, cy, yaw, highlight=None, solid_only=False):
+    """The finished model rendered alone at the hook's camera: (alpha mask HxW, RGB HxWx3) as numpy arrays.
+    solid_only leaves out the ground (base parts)."""
+    import numpy as np
+    import cairo as _cairo                      # the real module (tools/check.py swaps this module's `cairo`)
+    from engine import three_d as td
+    surf = _cairo.ImageSurface(_cairo.FORMAT_ARGB32, W, H)
+    parts = [p for p in _model(spec)[0] if not (solid_only and p.base)]
+    td.render(_cairo.Context(surf), parts, _tag_cam(spec, cy, yaw), highlight=highlight,
+              hot_fill=HOT_FILL if highlight else 0.0)
+    a = np.frombuffer(surf.get_data(), np.uint8).reshape(H, surf.get_stride() // 4, 4)[:, :W]
+    return a[..., 3] > 30, a[..., 2::-1].astype(np.float32)          # BGRA -> RGB (premultiplied)
+
+
+def hook_tag_layout(spec, ctx):
+    """Where the hook tag goes, worked out once (cached on the spec) from the finished model's silhouette over the
+    hook's turn (frame-0 angle to +14 degrees): the plate goes in the free space nearest a visible face of the
+    callout parts, under the hook text and above the Reels UI, never on the structure (the ground plate is fine); the leader runs from that face's
+    centre to the plate. The same face is tracked as the model turns, so the tag never jumps.
+    None if the spec has no META["hook_tag"] or there's nowhere free to put it."""
+    if hasattr(spec, "_hook_tag_layout"): return spec._hook_tag_layout
+    L = None
+    tag = spec.META.get("hook_tag", "").strip().upper()
+    hl = hook_hot(spec) if tag else None
+    if hl:
+        import numpy as np
+        cfg = _model(spec)[1]
+        cy, yaw = cfg.get("cy_hook", 1010), cfg["yaw"]
+        rgb = _model_layer(spec, cy, yaw, highlight=hl)[1]
+        mask = np.zeros((H, W), bool)                               # the tag may sit on the ground plate, not on the build
+        for dy in (0, 7, 14):
+            mask = mask | _model_layer(spec, cy, yaw + dy, solid_only=True)[0]
+        # visible callout faces: the face centre's pixel is orange-tinted (red well above blue), not hidden
+        # prefer callout parts that are already built on frame 0 (the hook starts the model hook_start built)
+        parts = _model(spec)[0]
+        n = max(p.order for p in parts) + 1
+        f0 = clamp(spec.META.get("hook_start", 0.5), 0.0, 0.95)
+        early = lambda pi: parts[pi].order / n <= f0 - 0.05
+        cands = _hot_faces(spec, _tag_cam(spec, cy, yaw))
+        if any(early(c[0]) for c in cands): cands = [c for c in cands if early(c[0])]
+        faces = []
+        for pi, fi, (x, y) in cands:
+            xi, yi = int(round(x)), int(round(y))
+            if 0 <= xi < W and 0 <= yi < H and rgb[yi, xi, 0] > rgb[yi, xi, 2] + 25:
+                faces.append((pi, fi, x, y))
+        size, gap = hook_type(ctx, spec)
+        sub_y = HOOK_Y0 + (len(spec.META["hook"]) - 1) * gap + HOOK_SUB_GAP
+        font(ctx, HOOK_TAG_SIZE, True)
+        pw = ctx.text_extents(tag).x_advance + 32
+        ph = round(HOOK_TAG_SIZE * 1.2) + 10
+        m = 14                                                         # clear margin around the plate
+        ii = np.pad(mask.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+        best = None
+        for py in range(int(sub_y + 34 + ph / 2), int(HOOK_TAG_BOTTOM - ph / 2) + 1, 6):
+            y0, y1 = int(py - ph / 2 - m), int(py + ph / 2 + m)
+            for px in range(int(HOOK_TAG_X[0] + pw / 2), int(HOOK_TAG_X[1] - pw / 2) + 1, 6):
+                x0, x1 = int(px - pw / 2 - m), int(px + pw / 2 + m)
+                if ii[y1, x1] - ii[y0, x1] - ii[y1, x0] + ii[y0, x0]: continue      # touches the model
+                for pi, fi, fx, fy in faces:
+                    ex = clamp(fx, px - pw / 2, px + pw / 2); ey = clamp(fy, py - ph / 2, py + ph / 2)
+                    d = math.hypot(fx - ex, fy - ey)
+                    cost = d + 3 * max(0, 50 - d) + 0.15 * abs(fx - px)  # short leader, not stubby, plate roughly over it
+                    if best is None or cost < best[0]: best = (cost, pi, fi, px, py)
+        if best:
+            L = {"tag": tag, "pi": best[1], "fi": best[2], "x": best[3], "y": best[4], "pw": pw, "ph": ph}
+    spec._hook_tag_layout = L
+    return L
+
+
+def draw_hook_tag(ctx, spec, cy, yaw, alpha=1.0, appear=None, pop=0.0):
+    """Hook tag: a short orange leader from the part the hook's claim is about to a 2-3 word tag
+    (META["hook_tag"], e.g. "SAND SURROUND"), so the claim reads with the sound off. Drawn on frame 0 of the hook
+    and faded back in at the end of the end card, so the loop stays seamless. pop (0..1) briefly enlarges the plate
+    with the punchline's flash."""
+    L = hook_tag_layout(spec, ctx)
+    if not L or alpha <= 0: return
+    from engine import three_d as td
+    part = _model(spec)[0][L["pi"]]
+    if appear is not None: alpha *= clamp(appear(part) * 2 - 1)
+    if alpha <= 0.01: return
+    cam = _tag_cam(spec, cy, yaw)
+    vv = [cam.view(part.v[i]) for i in td.FACES[L["fi"]]]
+    ax, ay = cam.proj(tuple(sum(v[j] for v in vv) / 4 for j in range(3)))
+    pw, ph, px, py = L["pw"], L["ph"], L["x"], L["y"]
+    ex, ey = clamp(ax, px - pw / 2 + 14, px + pw / 2 - 14), clamp(ay, py - ph / 2, py + ph / 2)
+    if alpha < 1: ctx.push_group()
+    polyline(ctx, [(ax, ay), (ex, ey)], 1, ORANGE, 3)
+    dot(ctx, ax, ay, 10, BG, 0.9); dot(ctx, ax, ay, 6.5, ORANGE)
+    ctx.save(); ctx.translate(px, py); sc = 1 + 0.12 * clamp(pop); ctx.scale(sc, sc)
+    ctx.set_source_rgba(*BG, 0.94); ctx.rectangle(-pw / 2, -ph / 2, pw, ph); ctx.fill()
+    ctx.set_source_rgba(*ORANGE, 1); ctx.set_line_width(2.5); ctx.rectangle(-pw / 2, -ph / 2, pw, ph); ctx.stroke()
+    text(ctx, L["tag"], 0, round(HOOK_TAG_SIZE * 0.36), HOOK_TAG_SIZE, ORANGE, bold=True, anchor="c")
+    ctx.restore()
+    if alpha < 1: ctx.pop_group_to_source(); ctx.paint_with_alpha(clamp(alpha))
+
+
 def section_zoom(spec, tl, t):
     """Scale for the 2D section at time t: a slow push-in over odd steps and pull-back over even ones, so the
     drawing is always gently moving (no jump at the cuts: each step starts where the last one ended).
@@ -595,6 +724,9 @@ def draw_frame(spec, tl, t):
             hl = hook_hot(spec)
             _draw3d(ctx, spec, cfg.get("cy_hook", 1010), yaw, alpha=a, appear=appear, highlight=hl,
                     hot_fill=hook_pop(spec, t) if hl else 0.0)
+            if hl:                                     # the claim's tag on the model (META["hook_tag"])
+                draw_hook_tag(ctx, spec, cfg.get("cy_hook", 1010), yaw, alpha=a, appear=appear,
+                              pop=(hook_pop(spec, t) - HOT_FILL) / HOT_POP)
 
     # section label + the video's own drawing
     kx, xw = _xray_amount(spec, tl, t)
@@ -670,6 +802,8 @@ def draw_frame(spec, tl, t):
         hl = hook_hot(spec)                              # the hook's callout fades back in for the loop to frame 0
         hm = clamp((t - tl.end0 - 0.6) / max(tl.duration - tl.end0 - 0.9, 0.5)) if hl else 0.0
         _draw3d(ctx, spec, cy, yaw, highlight=hl, hot_mix=hm, hot_fill=HOT_FILL if hl else 0.0)  # same model, spot, angle
+        if hl:                                           # the hook tag fades back in for the loop to frame 0
+            draw_hook_tag(ctx, spec, cy, yaw, alpha=clamp((t - tl.duration + 1.4) / 0.6))
         kt = clamp((t - tl.end0 - 0.2) / 0.4)
         text(ctx, "FOLLOW FOR MORE", W / 2, END_TEXT_Y + (1 - ease(kt)) * 24, 64, WHITE, alpha=kt, bold=True, anchor="c")
         k2 = clamp((t - tl.end0 - 0.6) / 0.4)

@@ -271,6 +271,7 @@ def frame_issues(recs, M, cover=False):
         if m.alpha > 0.9 and max(x1 - x0, y1 - y0) < MIN_3D:
             out.append(("WARN", "3d-small", f"3D model is small ({x1 - x0}x{y1 - y0}px)", [m.box]))
         for a in txt:
+            if a.s == M.get("hook_tag", "").strip().upper(): continue   # the hook tag sits on its own plate over the model
             ax0, ay0, ax1, ay1 = [int(v) for v in a.box]
             ax0, ay0 = max(ax0, 0), max(ay0, 0)
             sub = m.mask[ay0:max(ay1, ay0 + 1), ax0:max(ax1, ax0 + 1)]
