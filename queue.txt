@@ -25,3 +25,4 @@
 023-steel-re-roof
 024-house-sewer-drain
 025-precast-stairs
+026-covered-walkway
