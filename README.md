@@ -73,6 +73,10 @@ drawing get the old slow drift (in on odd steps, out on even ones). Draw the new
 `META["focus"] = {6: (x, y, 1.15)}` frames a step by hand, `META["drift"] = 0` turns the camera off. Keep key linework
 and labels at least ~25px inside the drawing area. Step bodies show at
 36px: keep them under ~80 characters so they stay at two lines.
+Blueprint ghost: during the steps the finished drawing (linework only, no labels or text) shows faintly in blue
+under the live drawing, so step 1 starts on a full blueprint and each step fills in part of it. The engine renders
+it once from `draw_section` just before the result; keep anything that shouldn't be in it (a moving tool, a stamp)
+gone by then. `META["ghost"] = False` turns it off for one video.
 Leader labels: call the engine's `label(ctx, p, col, tip, elbow, txt, anchor, a)` (28px on a dark plate) rather than
 copying one into the spec; `gone(t, t0)` fades a label out once it's no longer relevant.
 Then add `002-tilt-up-panel` to `queue.txt`. Shared look, panels, timing and end card live in `engine/blueprint.py`.

@@ -133,7 +133,56 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   from the phone review. 026 covered walkway keeps the proven form (familiar thing + claim about the thing on screen:
   "this roof wants to fly away").
 
+- 2026-12-03: still likes only (insights permission not enabled: the 12-02 run again got "(#10) Application does
+  not have permission"). 013 post-tensioned slab 31, 008 steel portal frame 30, 014 curtain wall 29, 017 shower
+  waterproofing 29, 012 road pavement 24, 004 timber wall frame 23, 015 roof trusses 18, 003 10, 019 10, 005 9, 016 7,
+  009 6, 018 6, 024 house sewer drain 6 after ~12 hours, 022 incremental launch 5, 020 4, 011 4, 006 3, 023 steel
+  re-roof 2 (1.5 days), 010 1, 021 0, 001/002/007 0. 024 (the first video with the hook tag) had the best first
+  half-day since 017 (018 4, 019 5, 020 0, 021 0, 022 3, 023 2 at the same age), but that's one post, not a pattern. Comments on the
+  question-first caption: 023 0, 024 0 so far (judging over 023-027). 027 termite management keeps the proven form
+  (familiar home thing + claim about the thing on screen: "this slab edge is left bare on purpose").
+
 ## Changelog
+
+### 2026-12-03: Blueprint ghost under the 2D drawing + clean hook audio (AAC 192k)
+- **What:** (1) during the steps, the finished section drawing shows faintly in blue (18%) under the live drawing:
+  linework only, no labels, text or stamps. `ghost_mask()` in engine/blueprint.py renders `draw_section` once per
+  video just before the result onto black, with the `text` / `label` / `leader` / `stamp` helpers switched off (in the
+  engine and in the spec), and uses the linework's brightness as an A8 mask; `_section()` paints it in blue inside the
+  section camera, so it zooms and pans with the drawing. It fades in over 0.5s at step 1 and out over the first 0.6s of
+  the result (the drawing is complete by then). Parts drawn by a step cover their own ghost (they're opaque), so the
+  ghost always shows what's still to come. `META["ghost"] = False` turns it off per video, `GHOST = False`
+  engine-wide. (2) engine/build.py encodes the final audio as AAC at 192k (was 128k), `AUDIO_BITRATE`.
+- **Why:** (1) review of 025-027 as a phone viewer: the cut from the hook (big claim + a lit 3D model) to step 1 lands
+  on a nearly empty frame (a ground line, two bare walls, an empty pier hole) right at ~3-5s, the usual swipe-away
+  point, and for the first half of most videos the frame is mostly empty. With the ghost, step 1 opens on a full
+  blueprint of where the build is going (025's empty shaft now shows the whole stair), each step visibly fills part of
+  a whole (a reason to stay to the end), and it leans into the channel's blueprint look. (2) found in the full build
+  of 025 (next to post): the posted file peaked at **+1.06 dBFS** on the hook's first word (0.26s), although the mix
+  before encoding peaks at -1.9 dBFS. The AAC encoder at 128k overshoots right after the opening silence on this
+  video (026, 027 and 013 measured -1.5 to -1.7 at 128k); at 192k all four stay under -1.77 dBFS. The 11-29 limiter
+  entry measured the mix before encoding, which is why it looked fixed.
+- **Checked:** before/after frames at 4.2, 6, 9, 14, 22 and 30s for 025, 026, 027 (ghost reads clearly but stays
+  behind the orange/white work; 025 step 1 shows the stair to come, 026 step 5 the roof sheet and gutter, 027 step 1
+  the wall, slab and meter box); older specs 001, 006, 008, 011, 013, 019, 022, 024 build with a ghost; 027 changed so
+  its inspection magnifier is gone before the ghost is taken; tools/check.py --queue clean (025, 026, 027); full local
+  build of 025: 53.2s, audio and video lengths match, -16.3 LUFS, decoded peak -1.83 dBFS (was +1.06), frames at the
+  hook-to-step-1 cut, step 1, 3, 6, 8, result and end card as expected. Render cost: one extra `draw_section` per
+  video plus a mask paint per frame (no measurable change in the 3-minute build).
+- **First video:** 025-precast-stairs (posts 2026-12-03) and every video after it. No spec changes needed.
+- **Files:** engine/blueprint.py, engine/build.py, README.md, videos/027 spec.py.
+
+### 2026-12-03 (content): 027 termite management
+- Section at the edge of a slab-on-ground brick veneer house: an old stump with roots and a buried timber board are
+  dug out (CLEARED), a waste pipe comes up through the pad and gets a termite collar, the slab is poured (a termite
+  path from below stops at the concrete: NO WAY THROUGH), the wall frame and the brick veneer go up course by course
+  on the slab-edge rebate, a cavity barrier crosses the cavity into the first brick joint (a termite path up the
+  cavity is crossed out), the bare slab edge lights up with a BARE dimension and a mud tube creeps up it in plain
+  sight, a meter box with a TERMITE NOTICE card, then a garden bed piled over the edge (crossed out: NOT OVER THE
+  EDGE), a low garden set back, an inspection magnifier sweeping the edge and INSPECTED. The result: "BARE EDGE =
+  EARLY WARNING." 3D: one corner room on a slab, pipes with collars, frames on four walls, part-built brick veneer,
+  meter box, low garden bed; the bare slab edge band (kind "precast", so `hook_hot: ["precast"]` picks out only the
+  band) is the hook callout + tag "BARE SLAB EDGE".
 
 ### 2026-12-02: Hook tag: the claim's parts are named on the 3D model
 - **What:** `META["hook_tag"]` (2-3 words, e.g. "SAND SURROUND") draws an orange leader from the hook's callout parts
@@ -625,6 +674,15 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     with a category tag (e.g. "STRUCTURAL") in bigger type so the grid shows the series mix. Impact: low-medium.
 21. **Hook tag, phase 2:** show the tag on the cover too (it reads at full size, maybe not at grid size), and let
     the x-ray interlude tag the step's orange parts the same way (e.g. "FIRST FLIGHT SEATED"). Impact: low-medium.
+
+22. **Peak check on the finished file:** have engine/build.py decode the final mp4 and print (or fail on) any peak
+    over -1 dBFS, so an encoder overshoot like 025's is caught on every post, not only in a manual full build.
+    Impact: reliability (no clipped first word).
+23. **Exploded view in the result:** after the build replay, lift the 3D model's parts apart by height for ~1.2s
+    and settle them back (shows every hidden layer at once). Needs ~1.2s more in the result or a shorter orbit.
+    Impact: medium; a more impressive, shareable 3D moment.
+24. **Ghost, phase 2:** a faint pulse on the ghost of the part the *next* step builds, in the last second of each
+    step (a visual "coming up next"). Try only if the ghost itself doesn't hurt clarity. Impact: low-medium.
 
 ## Tried and dropped
 

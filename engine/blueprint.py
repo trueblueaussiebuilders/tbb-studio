@@ -594,16 +594,78 @@ def section_camera(spec, tl, t):
     return tuple(a[k] + (b[k] - a[k]) * u for k in range(3))
 
 
+# ---------------------------------------------------------------- blueprint ghost (the finished drawing, faint)
+GHOST = True             # engine-wide switch; per video META["ghost"] = False
+GHOST_ALPHA = 0.18       # how strongly the finished section shows (blue) under the live drawing during the steps
+GHOST_IN, GHOST_OUT = 0.5, 0.6   # s to fade in at step 1 / out at the start of the result (the drawing is complete)
+
+
+def ghost_mask(spec, tl):
+    """A8 mask of the finished 2D section (its linework only: no labels, text or stamps), or None.
+
+    Rendered once per video from spec.draw_section just before the result, on black, with the brightness of the
+    linework as the mask. Painted in blue under the live drawing during the steps, so the frame right after the hook
+    is a full blueprint instead of an empty ground line, and each step visibly fills in part of a whole."""
+    if not GHOST or spec.META.get("ghost", True) is False: return None
+    key = (tl.hook, tuple(tl.tim["steps"]))
+    cache = getattr(spec, "_ghost_cache", None)
+    if cache and cache[0] == key: return cache[1]
+    import numpy as np
+    import cairo as _cairo                      # the real module (tools/check.py swaps this module's `cairo`)
+    s = _cairo.ImageSurface(_cairo.FORMAT_RGB24, W, H); ctx = _cairo.Context(s)
+    ctx.set_source_rgb(0, 0, 0); ctx.paint()
+    noop = lambda *a, **k: None
+    names = ("text", "label", "leader", "stamp")
+    g, sv = globals(), vars(spec)
+    saved_g = {n: g[n] for n in names}
+    saved_s = {n: sv[n] for n in names if n in sv}
+    mask = None
+    try:
+        for n in names: g[n] = noop
+        for n in saved_s: setattr(spec, n, noop)
+        spec.draw_section(ctx, tl.res0 - 0.05, tl)
+        s.flush()
+        a = np.frombuffer(s.get_data(), np.uint8).reshape(H, s.get_stride() // 4, 4)[:, :W, :3]
+        lum = a.max(axis=2).astype(np.float32)                   # white, orange and blue linework all count
+        m = np.clip((lum - 24) * 1.15, 0, 255).astype(np.uint8)  # dark fills (BG) don't
+        stride = _cairo.ImageSurface.format_stride_for_width(_cairo.FORMAT_A8, W)
+        buf = np.zeros((H, stride), np.uint8); buf[:, :W] = m
+        mask = (_cairo.ImageSurface.create_for_data(memoryview(buf), _cairo.FORMAT_A8, W, H, stride), buf)
+    except Exception as e:                      # a spec that can't be drawn this way just gets no ghost
+        print(f"ghost: skipped ({e})")
+    finally:
+        for n, f in saved_g.items(): g[n] = f
+        for n, f in saved_s.items(): setattr(spec, n, f)
+    spec._ghost_cache = (key, mask)
+    return mask
+
+
+def ghost_alpha(spec, tl, t):
+    if t < tl.s(1) - 0.1 or t >= tl.res0 + GHOST_OUT: return 0.0
+    return GHOST_ALPHA * clamp((t - tl.s(1) + 0.1) / GHOST_IN) * (1 - ease((t - tl.res0) / GHOST_OUT))
+
+
+def _ghost(ctx, spec, tl, t):
+    a = ghost_alpha(spec, tl, t)
+    if a <= 0: return
+    m = ghost_mask(spec, tl)
+    if not m: return
+    ctx.set_source_rgba(*BLUE, a); ctx.mask_surface(m[0], 0, 0)
+
+
 def _section(ctx, spec, tl, t):
-    """spec.draw_section with the camera applied (slow drift + auto focus on each step's work)."""
+    """spec.draw_section with the camera applied (slow drift + auto focus on each step's work), over the faint
+    blueprint ghost of the finished drawing."""
     fx, fy, z = section_camera(spec, tl, t)
     if z == 1.0 and (fx, fy) == DRIFT_FOCUS:
+        _ghost(ctx, spec, tl, t)
         spec.draw_section(ctx, t, tl); return
     cx, cy = DRIFT_FOCUS
     ctx.save()
     x0, y0, x1, y1 = DRIFT_CLIP
     ctx.rectangle(x0, y0, x1 - x0, y1 - y0); ctx.clip()
     ctx.translate(cx, cy); ctx.scale(z, z); ctx.translate(-fx, -fy)
+    _ghost(ctx, spec, tl, t)
     spec.draw_section(ctx, t, tl)
     ctx.restore()
 

@@ -273,11 +273,11 @@ def draw_section(ctx, t, tl):
             polyline(ctx, [(x, GL - 22), (x - 12, GL - 52)], kg8, c8, 2, alpha=0.8)
             polyline(ctx, [(x, GL - 22), (x + 10, GL - 56)], kg8, c8, 2, alpha=0.8)
     ki = prog(t, s8 + 2.2, 1.2)
-    if 0 < ki and t < r0 + 0.3:
+    if 0 < ki and t < r0 - 0.1:                                                       # gone before the result
         y = RB + (GL - RB) * ki
-        ctx.set_source_rgba(*ORANGE, 0.9 * gone(t, r0)); ctx.set_line_width(4)
+        ctx.set_source_rgba(*ORANGE, 0.9 * gone(t, r0 - 0.5, 0.4)); ctx.set_line_width(4)
         ctx.arc(EX + 34, y, 22, 0, 2 * math.pi); ctx.stroke()
-        polyline(ctx, [(EX + 50, y + 16), (EX + 74, y + 40)], 1, ORANGE, 5, alpha=0.9 * gone(t, r0))
+        polyline(ctx, [(EX + 50, y + 16), (EX + 74, y + 40)], 1, ORANGE, 5, alpha=0.9 * gone(t, r0 - 0.5, 0.4))
     stamp(ctx, "INSPECTED", 300, 640, prog(t, s8 + 3.2, 0.35) * gone(t, r0, 0.4), WHITE)
 
     # ---- result: the three lines of defence light up in turn

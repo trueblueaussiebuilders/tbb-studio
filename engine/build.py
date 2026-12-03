@@ -13,6 +13,9 @@ SPEC = TL = None
 # Final audio chain. One-pass loudnorm overshoots while it settles on the first loud sound, which clipped the hook's
 # first word (+1.3 dBFS at ~0.3s in 021). The limiter after it holds every peak under -1.5 dBFS after AAC encoding
 # without changing the loudness (-16 LUFS either way).
+# AAC at 128k overshot the limiter by up to +1.1 dBFS on the hook's first word (025: the encoder's bit reservoir is
+# nearly empty right after the opening silence); 192k keeps every decoded peak under -1.5 dBFS.
+AUDIO_BITRATE = "192k"
 AUDIO_FILTER = "highpass=f=70,loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.8:level=false:attack=1:release=50"
 
 
@@ -87,7 +90,7 @@ def main():
         final = os.path.join(a.out, f"{slug}.mp4")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{tmp}/video.mp4", "-i", f"{tmp}/voice.wav",
                         "-map", "0:v", "-map", "1:a", "-c:v", "copy",
-                        "-af", AUDIO_FILTER, "-ar", "48000", "-c:a", "aac", "-b:a", "128k",
+                        "-af", AUDIO_FILTER, "-ar", "48000", "-c:a", "aac", "-b:a", AUDIO_BITRATE,
                         "-shortest", "-movflags", "+faststart", final + ".tmp.mp4"], check=True)
         os.replace(final + ".tmp.mp4", final)
     open(os.path.join(a.out, f"{slug}.caption.txt"), "w").write(bp.caption(SPEC))
