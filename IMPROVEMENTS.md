@@ -144,6 +144,18 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-12-04 (content): 028 bridge expansion joint
+- Section at a road bridge abutment: footing, abutment stem and ballast wall rise (road fill behind), a laminated
+  rubber bearing on the ledge, the deck drops onto it with a GAP at its end, then the deck slides towards the wall
+  ("HOT: DECK GROWS", gap closes, the bearing shears) and away ("COLD: DECK SHRINKS"), movement exaggerated. The
+  approach slab goes on its nib, steel edge rails drop into blockouts and are concreted in, a rubber V seal clips
+  between them (water drops stop on it), the road surface runs up to the rails and a tyre rolls over the joint.
+  Detail A in the top band shows the joint at ~3x from step 3 and follows every movement. The result keeps the deck
+  breathing: "THE JOINT LETS IT MOVE." First spec to set the focus camera by hand from step 3 (auto focus chased the
+  small joint and cropped the detail box). 3D: abutment with ballast wall, road fill, six precast girders on
+  bearings, deck slab, a pier, approach slab, the joint rails with an exaggerated gap, barriers; hook callout + tag
+  "BRIDGE DECK" on the girders and deck. Follows Backlog #6 (relatable infrastructure: something you drive over).
+
 ### 2026-12-03: Blueprint ghost under the 2D drawing + clean hook audio (AAC 192k)
 - **What:** (1) during the steps, the finished section drawing shows faintly in blue (18%) under the live drawing:
   linework only, no labels, text or stamps. `ghost_mask()` in engine/blueprint.py renders `draw_section` once per
