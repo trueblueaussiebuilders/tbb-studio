@@ -202,6 +202,10 @@ def sfx(n, sr, tim, spec):
         if M.get("replay_sfx", True) is not False:
             for tk, m in replay_ticks(tl, spec):                                        # build replay: each order lands
                 _add(out, int(tk * sr), _tick(sr, m) * 0.45)
+        we = bp.explode_window(spec, tl)
+        if we:                                                                          # exploded view: lift, settle
+            _add(out, int(max(we[0] - 0.15, 0) * sr), _whoosh(sr, 0.4, seed=71) * 0.4)
+            _add(out, int((we[1] - 0.12) * sr), _thump(sr) * 0.3)
     _add(out, int((tl.end0 + 0.45) * sr), _chime(sr) * 0.7)                            # end card
     return out
 

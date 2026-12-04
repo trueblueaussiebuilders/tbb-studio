@@ -278,9 +278,10 @@ def _model(spec):
 
 
 def _draw3d(ctx, spec, cy, yaw, alpha=1.0, appear=None, pitch=None, scale_mul=1.0, highlight=None, ghost=None,
-            hot_mix=1.0, hot_fill=0.0):
+            hot_mix=1.0, hot_fill=0.0, parts=None):
     from engine import three_d as td
-    parts, cfg = _model(spec)
+    model, cfg = _model(spec)
+    parts = model if parts is None else parts
     cam = td.Camera(cfg["target"], yaw, cfg.get("pitch", 18) if pitch is None else pitch, cfg["dist"],
                     cfg["scale"] * scale_mul, 540, cy)
     td.render(ctx, parts, cam, alpha=alpha, appear=appear, highlight=highlight, ghost=ghost, hot_mix=hot_mix,
@@ -703,7 +704,88 @@ def replay_window(spec, tl):
     if not spec.META.get("replay", True) or not _model(spec): return None
     dur = tl.end0 - tl.res0
     t0 = tl.res0 + 0.45 * dur + 0.15            # just after the 3D shot starts fading in
-    return t0, t0 + clamp(0.3 * dur, 1.4, 2.2)
+    share, lo, hi = REPLAY_SHORT if explode_on(spec) else (0.3, 1.4, 2.2)   # shorter when the exploded view follows
+    return t0, t0 + clamp(share * dur, lo, hi)
+
+
+# ---------------------------------------------------------------- exploded view (end of the result's 3D shot)
+EXPLODE = True           # engine-wide switch; per video META["explode"] = False
+EXPLODE_LIFT = 0.5       # the last build order lifts this x the model's height, kept within 35-70% of its plan size
+EXPLODE_MIN = 0.9        # s: skip the exploded view if the result leaves less time than this after the replay
+EXPLODE_TOP = 418        # the exploded model stays under the "3D // START TO FINISH" label ...
+EXPLODE_BOTTOM = 1226    # ... and above the progress ticks (the camera pulls back if it would cross either)
+REPLAY_SHORT = (0.24, 1.3, 1.8)   # build replay length when the exploded view follows: share of the result, min, max s
+
+
+def explode_on(spec):
+    if not (EXPLODE and spec.META.get("explode", True) and _model(spec)): return False
+    return len({p.order for p in _model(spec)[0] if not p.base and p.order > 0}) >= 3
+
+
+def explode_window(spec, tl):
+    """(t0, t1) of the exploded view: after the build replay, the finished model's build orders lift apart
+    (each order higher than the one before), hold, and settle back before the end card, so every hidden layer
+    shows at once. None if off or there's no time for it."""
+    if not explode_on(spec): return None
+    w = replay_window(spec, tl)
+    t0 = (w[1] if w else tl.res0 + 0.45 * (tl.end0 - tl.res0) + 0.7) + 0.15
+    t1 = tl.end0 - 0.05
+    return (t0, t1) if t1 - t0 >= EXPLODE_MIN else None
+
+
+def explode_amount(spec, tl, t):
+    """0..1: out over the first 35% of the window, hold, back together over the last 45%."""
+    w = explode_window(spec, tl)
+    if not w or not (w[0] <= t < w[1]): return 0.0
+    L = w[1] - w[0]
+    return min(ease((t - w[0]) / (0.35 * L)), ease((w[1] - t) / (0.45 * L)))
+
+
+def _explode_lifts(spec):
+    """{order: lift in mm} for the exploded view, cached on the spec."""
+    c = getattr(spec, "_explode_cache", None)
+    if c is not None and c[0] is _model(spec): return c[1]
+    parts = _model(spec)[0]
+    solid = [p for p in parts if not p.base]
+    ys = [v[1] for p in solid for v in p.v]; xs = [v[0] for p in solid for v in p.v]; zs = [v[2] for p in solid for v in p.v]
+    h = max(ys) - min(ys)
+    plan = max(max(xs) - min(xs), max(zs) - min(zs))
+    total = EXPLODE_LIFT * clamp(h, 0.35 * plan, 0.7 * plan)   # flat models still separate; tall ones don't fly off
+    orders = sorted({p.order for p in solid if p.order > 0})
+    lifts = {o: total * k / max(len(orders) - 1, 1) for k, o in enumerate(orders)}
+    spec._explode_cache = (_model(spec), lifts)
+    return lifts
+
+
+def exploded_parts(spec, e):
+    """The model with every build order lifted by e x its exploded lift (e = 0..1). Ground and order 0 stay put."""
+    from engine import three_d as td
+    lifts = _explode_lifts(spec)
+    out = []
+    for p in _model(spec)[0]:
+        dy = 0.0 if p.base else lifts.get(p.order, 0.0) * e
+        if not dy: out.append(p); continue
+        q = td.Part([(v[0], v[1] + dy, v[2]) for v in p.v], p.order, p.kind, p.base)
+        out.append(q)
+    return out
+
+
+def explode_fit(spec, cy, yaw, parts):
+    """Scale multiplier (<= 1) that keeps the exploded model between EXPLODE_TOP and EXPLODE_BOTTOM (the camera
+    pulls back about its centre). Models that already cross those lines when finished are held to where they were."""
+    from engine import three_d as td
+    cfg = _model(spec)[1]
+    cam = td.Camera(cfg["target"], yaw, cfg.get("pitch", 18), cfg["dist"], cfg["scale"], 540, cy)
+
+    def box(ps):
+        pts = [cam.proj(v) for p in ps for v in (cam.view(u) for u in p.v) if v[2] > 1]
+        return min(y for _, y in pts), max(y for _, y in pts)
+    f0, f1 = box(_model(spec)[0]); e0, e1 = box(parts)
+    top, bot = min(EXPLODE_TOP, f0), max(EXPLODE_BOTTOM, f1)
+    k = 1.0
+    if e0 < top and e0 < cy: k = min(k, (cy - top) / (cy - e0))
+    if e1 > bot and e1 > cy: k = min(k, (bot - cy) / (e1 - cy))
+    return k
 
 
 def replay_appear(spec, tl, t):
@@ -816,7 +898,14 @@ def draw_frame(spec, tl, t):
     elif k3 > 0 and not (t >= tl.end0 and end_model_on(spec)):   # the end card carries the model on from here
         cfg = m3[1]
         u = (t - tl.res0) / max(tl.end0 - tl.res0, 1)
-        _draw3d(ctx, spec, cfg.get("cy_result", 820), cfg["yaw"] - 25 + 50 * u, alpha=k3, appear=replay_appear(spec, tl, t))
+        cy3, yaw3 = cfg.get("cy_result", 820), cfg["yaw"] - 25 + 50 * u
+        ke = explode_amount(spec, tl, t)               # exploded view after the replay (every layer at once)
+        if ke > 0:
+            xp = exploded_parts(spec, ke)
+            _draw3d(ctx, spec, cy3, yaw3, alpha=k3, appear=replay_appear(spec, tl, t), parts=xp,
+                    scale_mul=explode_fit(spec, cy3, yaw3, xp))
+        else:
+            _draw3d(ctx, spec, cy3, yaw3, alpha=k3, appear=replay_appear(spec, tl, t))
         text(ctx, "3D  //  START TO FINISH", 90, 385, 24, BLUE, alpha=0.9 * clamp(2 * kr - 1), bold=True, spacing=2)
 
     # step panel

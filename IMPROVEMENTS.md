@@ -142,7 +142,44 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   question-first caption: 023 0, 024 0 so far (judging over 023-027). 027 termite management keeps the proven form
   (familiar home thing + claim about the thing on screen: "this slab edge is left bare on purpose").
 
+- 2026-12-04: still likes only (insights permission not enabled: the 12-03 run again got "(#10) Application does
+  not have permission"). 013 post-tensioned slab 31, 008 steel portal frame 30, 014 curtain wall 29, 017 shower
+  waterproofing 29, 012 road pavement 24, 004 timber wall frame 23, 015 roof trusses 18, 003 10, 019 10, 024 house
+  sewer drain 10 (1.5 days), 005 9, 016 7, 009 6, 018 6, 022 5, 020 4, 011 4, 006 3, 023 steel re-roof 2, 025 precast
+  stairs 2 after ~12 hours, 010 1, 021 0, 001/002/007 0. 024 (first with the hook tag) is level with 019 as the best
+  post since 017 at the same age; still one post. Comments on the question-first caption: 023 0, 024 0, 025 0 so far.
+  New factor found: the post time has drifted. GitHub starts the 08:30 UTC schedule late: 40-75 min late through
+  11-29 (posts went out ~8:10-8:45pm Melbourne), 80 min on 11-30, and ~2h20-2h30 late on 12-01, 12-02, 12-03 (posts
+  at ~9:50-10pm). The likes snapshot is taken ~9:50am the next morning, so the newest posts have had a night, not an
+  evening, to collect likes. That can't be separated from reach without views; see Backlog #2.
+
 ## Changelog
+
+### 2026-12-04: Exploded view at the end of the result's 3D shot
+- **What:** after the build replay, the finished model's build orders lift apart (each later order higher than the
+  one before, up to half the model's height, kept within 35-70% of its plan size so flat models still separate and
+  tall ones don't fly off), hold, and settle back 0.05s before the end card, so every hidden layer (footings, frame,
+  services, linings, roof) shows at once. `explode_window()` / `explode_amount()` / `exploded_parts()` /
+  `explode_fit()` in engine/blueprint.py: out over the first 35% of the window, back over the last 45%; the camera
+  pulls back about its centre only if the lifted model would cross the "3D // START TO FINISH" label (y 418) or the
+  progress ticks (y 1226). The build replay is shorter when the exploded view follows (24% of the result, 1.3-1.8s;
+  was 30%, 1.4-2.2s); its ticks still land one per order. engine/audio.py adds a soft whoosh as the layers lift and a
+  low thump as they settle. Skipped if there's under 0.9s left after the replay or the model has fewer than 3 build
+  orders. `META["explode"] = False` per video, `EXPLODE = False` engine-wide; `_draw3d(..., parts=)` takes an
+  alternative part list.
+- **Why:** Backlog #23 and the phone review of 026/027: after the replay, the last ~1.5s of the result was the
+  finished model slowly orbiting, the least eventful stretch of the video right before the end card (where viewers
+  decide to rewatch or follow). Most of the models hide their best parts once finished (027's pipe collars under the
+  slab, 026's footings and purlins under the roof, 028's girders under the deck); exploded, they all show at once.
+- **Checked:** before/after result frames for 013, 025, 026, 027, 028: layers clearly separate at the hold (026 piers /
+  posts / beams / rafters / purlins / sheets; 028 abutment / bearings / girders / deck / approach slab / rails /
+  barriers), 025's tall stair core is held under the label by the pull-back, nothing crosses the label or ticks, and
+  the model is back together before the end card (loop into frame 0 unchanged). tools/check.py --queue clean (026,
+  027, 028; its 3D probe sees the exploded parts), 008, 022, 025 clean (013 shows only its old mid-video label
+  overlap); frames 3/15/27/35/40.5/50 of 001, 006, 011, 019 build. Full local build of 026 (next to post): 52.7s,
+  audio and video 52.70s, -16.3 LUFS, decoded peak -1.77 dBFS; frames from the mp4 at 47.0-52.6s as expected.
+- **First video:** 026-covered-walkway (posts 2026-12-04) and every video with a 3D model. No spec changes needed.
+- **Files:** engine/blueprint.py, engine/audio.py, README.md.
 
 ### 2026-12-04 (content): 028 bridge expansion joint
 - Section at a road bridge abutment: footing, abutment stem and ballast wall rise (road fill behind), a laminated
@@ -644,56 +681,60 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
    API says `(#10) Application does not have permission`. Add `instagram_manage_insights` to the Meta app, generate a
    new Page token for the account with it ticked, and update the IG_ACCESS_TOKEN secret. Impact: unlocks every
    data-driven decision below.
-2. **Use the empty top band in every video:** turn the plan insets (015, 017, 018) and the detail boxes (015's bubble,
+2. **Post time has drifted to ~10pm (Mathew's OK needed: it touches the schedule).** GitHub starts the 08:30 UTC
+   cron 40 min to 2.5 h late (12-01..12-03: ~2h25 late). Options: move the cron earlier (e.g. 07:00 UTC) so the usual
+   delay lands near 7:30pm, or trigger post.yml from an outside scheduler with workflow_dispatch. Impact: posts at
+   the intended time; possibly part of the recent slow starts.
+3. **Use the empty top band in every video:** turn the plan insets (015, 017, 018) and the detail boxes (015's bubble,
    020's HEAD DETAIL) into engine helpers (`inset()` frame + caption cycling, `detail_box()`). Impact: medium, more to
    look at during the 2D steps, and less copy-paste in specs.
-3. **Faster 3D rendering in the post build:** 015's render took ~9 min on the runner (2 cores); cache the static
+4. **Faster 3D rendering in the post build:** 015's render took ~9 min on the runner (2 cores); cache the static
    parts' layer between frames or render the 3D at a lower supersample when it's moving fast. Impact: reliability
    (posts land closer to 7:30pm, more headroom).
-4. **Judge the question-first caption on 023-027** (shipped 2026-12-01). If they still get no comments, drop the
+5. **Judge the question-first caption on 023-027** (shipped 2026-12-01). If they still get no comments, drop the
    question and try a pinned comment or an on-screen prompt instead (the on-screen one needs Mathew's OK). Impact: comments.
-5. **On-screen number in the hook** (e.g. "90% OF THIS ROAD IS ROCK") where a safe, general figure exists. Impact: medium.
-6. **Infrastructure hooks:** all three infrastructure posts are at the bottom. Next one should be the most relatable
+6. **On-screen number in the hook** (e.g. "90% OF THIS ROAD IS ROCK") where a safe, general figure exists. Impact: medium.
+7. **Infrastructure hooks:** all three infrastructure posts are at the bottom. Next one should be the most relatable
    (a bridge or road people use daily) with a surprise claim, or try a "you drive over this every day" framing.
-   Impact: lifts the weakest slot in the rotation.
-7. **Save / comment prompt on the end card.** Needs Mathew's OK first: the current content rule is that the end card
+   028 bridge expansion joint (posts 2026-12-06) tries this: "this bridge grows in summer", a
+   road bridge people drive onto, caption question about the bump. Impact: lifts the weakest slot in the rotation.
+8. **Save / comment prompt on the end card.** Needs Mathew's OK first: the current content rule is that the end card
    says only "Follow for more". Impact: saves and comments.
-8. **Publish retry with a fresh container** for transient Instagram errors (no failures seen yet). Impact: reliability.
-9. **"Wrong vs right" / "Spot the defect" format** as a second series. Impact: shares; needs insights first.
-10. **Music variety:** a few bed variants (key/tempo per category) so the channel doesn't repeat one loop forever.
+9. **Publish retry with a fresh container** for transient Instagram errors (no failures seen yet). Impact: reliability.
+10. **"Wrong vs right" / "Spot the defect" format** as a second series. Impact: shares; needs insights first.
+11. **Music variety:** a few bed variants (key/tempo per category) so the channel doesn't repeat one loop forever.
     Impact: low-medium; wait for watch-time data to confirm the bed helps.
-11. **Run tools/check.py in CI** (preview/post workflows, warning-only at first). Impact: reliability.
-12. **Shared `arrow()` / `fill_poly()` helpers** in the engine (every recent spec copies them). Impact: low.
-13. **Focus camera, phase 2:** steps whose labels sit at both ends of the drawing get no push-in today (e.g. 021 step 1,
+12. **Run tools/check.py in CI** (preview/post workflows, warning-only at first). Impact: reliability.
+13. **Shared `arrow()` / `fill_poly()` helpers** in the engine (every recent spec copies them). Impact: low.
+14. **Focus camera, phase 2:** steps whose labels sit at both ends of the drawing get no push-in today (e.g. 021 step 1,
     020 steps 5-8). Option: let a label that belongs to an earlier step fade out before the camera arrives, or a
     two-shot pan (left work, then right). Impact: low-medium.
-14. **Cache pip wheels in post.yml** (`setup-python` `cache: pip`). Impact: low.
-15. **Pipes and ducts in the 3D model:** 021's services barely read inside the trusses; a round member (`pipe()`, 8-12
+15. **Cache pip wheels in post.yml** (`setup-python` `cache: pip`). Impact: low.
+16. **Pipes and ducts in the 3D model:** 021's services barely read inside the trusses; a round member (`pipe()`, 8-12
     sided) with a strong fill would. Impact: low.
-16. **3D materials that read at a glance:** insulation and linings look alike in the blue palette; a hatched or
+17. **3D materials that read at a glance:** insulation and linings look alike in the blue palette; a hatched or
     dotted face fill for batts would help (020). Impact: low.
 
-17. **Hook claims about what's on screen:** when writing hooks, prefer a claim about the thing the model shows
+18. **Hook claims about what's on screen:** when writing hooks, prefer a claim about the thing the model shows
     ("this bridge was pushed across") over one about something hidden ("stands on hidden piles"), and always set
     `hook_hot`. Impact: content rule; judge against likes on 020-022.
 
-18. **Title steps back during the hook:** draw the header title smaller (or as a tag) for the hook's ~3.5s, full size
+19. **Title steps back during the hook:** draw the header title smaller (or as a tag) for the hook's ~3.5s, full size
     from step 1, so the claim has no competition at all. Try only if views data shows hook retention is weak.
     Impact: low-medium.
-19. **Depth cue, phase 2:** a soft contact shadow under the model on the ground plate, and per-pixel (not per-part)
+20. **Depth cue, phase 2:** a soft contact shadow under the model on the ground plate, and per-pixel (not per-part)
     fade for very long parts (022's deck, 024's trench). Impact: low-medium; more "rendered" look.
-20. **Cover, phase 2:** the strip's small "HOW IT'S BUILT // STEP BY STEP" line is unreadable at grid size; replace it
+21. **Cover, phase 2:** the strip's small "HOW IT'S BUILT // STEP BY STEP" line is unreadable at grid size; replace it
     with a category tag (e.g. "STRUCTURAL") in bigger type so the grid shows the series mix. Impact: low-medium.
-21. **Hook tag, phase 2:** show the tag on the cover too (it reads at full size, maybe not at grid size), and let
+22. **Hook tag, phase 2:** show the tag on the cover too (it reads at full size, maybe not at grid size), and let
     the x-ray interlude tag the step's orange parts the same way (e.g. "FIRST FLIGHT SEATED"). Impact: low-medium.
 
-22. **Peak check on the finished file:** have engine/build.py decode the final mp4 and print (or fail on) any peak
+23. **Peak check on the finished file:** have engine/build.py decode the final mp4 and print (or fail on) any peak
     over -1 dBFS, so an encoder overshoot like 025's is caught on every post, not only in a manual full build.
     Impact: reliability (no clipped first word).
-23. **Exploded view in the result:** after the build replay, lift the 3D model's parts apart by height for ~1.2s
-    and settle them back (shows every hidden layer at once). Needs ~1.2s more in the result or a shorter orbit.
-    Impact: medium; a more impressive, shareable 3D moment.
-24. **Ghost, phase 2:** a faint pulse on the ghost of the part the *next* step builds, in the last second of each
+24. **Exploded view, phase 2:** while the model is apart, light the hook's parts (`hook_hot`) orange and tag them
+    with `hook_tag`, so the payoff points back at the claim; or name each layer briefly. Impact: low-medium.
+25. **Ghost, phase 2:** a faint pulse on the ghost of the part the *next* step builds, in the last second of each
     step (a visual "coming up next"). Try only if the ghost itself doesn't hurt clarity. Impact: low-medium.
 
 ## Tried and dropped

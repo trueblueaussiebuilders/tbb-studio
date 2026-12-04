@@ -37,8 +37,11 @@ videos/002-tilt-up-panel/spec.py    # META (on-screen text), NARRATION (voice li
 Optional: `model3d()` (3D model for the hook, result and cover; the hook starts it half built, change with
 `META["hook_start"] = 0.3` etc.) and `META["xray"] = {"after_step": 4, "upto": 12, "hot": [5, 6]}`
 (a 3D "built so far" interlude at the end of that step; see IMPROVEMENTS.md).
-In the result, the 3D model rebuilds start to finish in build order (about 2s) before orbiting finished;
-turn that off per video with `META["replay"] = False`.
+In the result, the 3D model rebuilds start to finish in build order (about 1.5s) before orbiting finished;
+turn that off per video with `META["replay"] = False`. Then the exploded view: every build order lifts apart (later
+orders higher, so each hidden layer shows), holds, and settles back just before the end card (the camera pulls back
+if the lifted model would cross the label or the progress ticks). It needs 3+ build orders; give parts that belong
+together the same order. `META["explode"] = False` turns it off for one video (`EXPLODE = False` engine-wide).
 The end card keeps the finished model on screen and moves it back to the hook's position and angle so the Reel loops
 smoothly into frame 0 ("FOLLOW FOR MORE" sits above it); turn that off with `META["end_model"] = False`.
 Every video gets a synthesised music bed ducked under the voice plus light sound effects (`engine/audio.py`);
