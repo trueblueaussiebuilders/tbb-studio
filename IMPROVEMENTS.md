@@ -153,7 +153,58 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   at ~9:50-10pm). The likes snapshot is taken ~9:50am the next morning, so the newest posts have had a night, not an
   evening, to collect likes. That can't be separated from reach without views; see Backlog #2.
 
+- 2026-12-05: still likes only (insights permission not enabled: the 12-04 run again got "(#10) Application does
+  not have permission"). 013 post-tensioned slab 31, 008 steel portal frame 30, 014 curtain wall 30, 017 shower
+  waterproofing 29, 012 road pavement 24, 004 timber wall frame 23, 015 roof trusses 18, 003 10, 019 10, 024 house
+  sewer drain 10, 005 9, 016 7, 009 6, 018 6, 026 covered walkway 6 after ~12 hours, 022 5, 020 4, 011 4, 006 3, 025
+  precast stairs 3 (1.5 days, and 1 comment), 023 steel re-roof 2, 010 1, 021 0, 001/002/007 0. Post time looks like
+  it matters: 026 went out at ~8:40pm (the 12-04 run started 70 min late, against ~2h20 late on 12-01..12-03) and
+  matched 024's 6 likes at the same age, while the ~10pm posts 023 and 025 had 2 each at 12 hours. Three or four posts
+  is thin, but it's the same direction as the 11-21..11-24 breakouts that went out near 8pm; Backlog #2 (move the
+  cron earlier, needs Mathew's OK) is the cheapest test there is. Comments on the question-first caption: 023 0,
+  024 0, 025 1, 026 0 (025's is the first comment since 013's); final call after 027. 029 timber deck keeps the proven
+  form (familiar home thing + claim about the thing on screen: "every gap in this deck is on purpose").
+
 ## Changelog
+
+### 2026-12-05: Publish retries that never double-post + posted.txt push retry
+- **What:** (1) publish/instagram.py: `call()` now raises `ApiError` with a `transient` flag (HTTP 429/5xx, network
+  drops, Graph `is_transient` or codes 1/2/4/17/341) and retries only calls that are safe to repeat: container
+  creation (an unused container just expires), every status/permalink/media-list read. If Instagram fails to process
+  the video (container ERROR, EXPIRED or still processing after 10 min), the post gets a fresh container, up to 3.
+  `media_publish` is retried only on a transient error and only after checking the container: if it reads PUBLISHED
+  the Reel went live despite the error, so it is never published again; its media id is taken from the account's
+  recent media by caption (or logged as `unknown-<container>` if that lookup fails too). The media id file is written
+  the moment the Reel is live, and the permalink lookup after it can no longer fail the job. Permanent errors (bad
+  parameter, permission) still stop at once. (2) post.yml "Log as posted": runs whenever a Reel went live (even if a
+  later step failed), and if the push to main is rejected (insights or a content run pushed at the same moment) it
+  starts again from the latest main and retries 5 times, then fails loudly with the exact line to add by hand.
+  (3) tools/test_publish.py: 11 offline scenarios against a fake Graph API (no network or account needed).
+- **Why:** Backlog #9 and a review of the post path: any single API hiccup exited the job and lost the day's post,
+  and two failure modes caused a **repost the next day**: the permalink lookup failing after a successful publish
+  (the id file was written only after it), and the posted.txt push losing a race with another push to main (the
+  insights workflow and these content runs both push to main daily). No failures in the last 5 posts, so this is
+  insurance, not a fix.
+- **Checked:** tools/test_publish.py 11/11 (clean; 5xx on create; network drop while polling; ERROR -> fresh
+  container; 3 ERRORs -> stops with nothing posted; 5xx on publish -> one retry; lost publish response but live -> not
+  posted twice; live + media list failing -> `unknown-` id, not reposted; permanent 400 and permission errors -> stop
+  without retrying; permalink failing after publish -> OK). The log step's shell run locally against a bare remote
+  with a concurrent "Insights" commit pushed first: both commits kept, line logged. publish/insights.py still imports
+  the module; `post.yml` dry run passed (run 47458489266: build, host, publish all green; it skips the Instagram call by design, so the retry paths are covered by the offline tests). Video rendering untouched: frames of 027, 028, 029 build;
+  full local build of 027 (next to post): 59.8s, video 59.83s / audio 59.81s, -16.2 LUFS, peak -1.8 dBFS, frames 0 / 2 / 20 / 52 / 59.7s as expected (loop intact).
+- **First video:** 027-termite-barrier (posts 2026-12-05).
+- **Files:** publish/instagram.py, .github/workflows/post.yml, tools/test_publish.py.
+
+### 2026-12-05 (content): 029 timber deck
+- Section from a brick veneer house wall out across a backyard deck: footing holes dug and concrete pads poured,
+  steel post stirrups cast in with the post held CLEAR of the pad, posts dropped in and bearers landed on top (cut),
+  a joist across the bearers with a bracket at each one, blue air drifting under the deck with an AIR GAP dimension,
+  18 boards laid from the wall out with spacers and screws, then rain falling through the gaps while the boards swell
+  and shrink (detail A in the top band shows one gap closing and opening at ~4x), and the gap at the wall with a water
+  drop running down the brickwork past the deck and the weep hole kept clear. The result flashes every gap in turn:
+  "EVERY GAP HAS A JOB." 3D: brick wall and slab, 12 pads, stirrups, posts, three bearers, 11 joists, 20 boards with
+  exaggerated gaps in three build orders (hook callout + tag "DECK BOARD GAPS"). Step 7 framed by hand
+  (`focus: {7: ...}`) so the whole deck and detail A stay in view.
 
 ### 2026-12-04: Exploded view at the end of the result's 3D shot
 - **What:** after the build replay, the finished model's build orders lift apart (each later order higher than the
@@ -684,7 +735,8 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 2. **Post time has drifted to ~10pm (Mathew's OK needed: it touches the schedule).** GitHub starts the 08:30 UTC
    cron 40 min to 2.5 h late (12-01..12-03: ~2h25 late). Options: move the cron earlier (e.g. 07:00 UTC) so the usual
    delay lands near 7:30pm, or trigger post.yml from an outside scheduler with workflow_dispatch. Impact: posts at
-   the intended time; possibly part of the recent slow starts.
+   the intended time; 12-05 notes: the ~8:40pm post (026) started as well as the best recent post, the ~10pm ones
+   at a third of that.
 3. **Use the empty top band in every video:** turn the plan insets (015, 017, 018) and the detail boxes (015's bubble,
    020's HEAD DETAIL) into engine helpers (`inset()` frame + caption cycling, `detail_box()`). Impact: medium, more to
    look at during the 2D steps, and less copy-paste in specs.
@@ -700,42 +752,48 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
    road bridge people drive onto, caption question about the bump. Impact: lifts the weakest slot in the rotation.
 8. **Save / comment prompt on the end card.** Needs Mathew's OK first: the current content rule is that the end card
    says only "Follow for more". Impact: saves and comments.
-9. **Publish retry with a fresh container** for transient Instagram errors (no failures seen yet). Impact: reliability.
-10. **"Wrong vs right" / "Spot the defect" format** as a second series. Impact: shares; needs insights first.
-11. **Music variety:** a few bed variants (key/tempo per category) so the channel doesn't repeat one loop forever.
+9. **"Wrong vs right" / "Spot the defect" format** as a second series. Impact: shares; needs insights first.
+10. **Music variety:** a few bed variants (key/tempo per category) so the channel doesn't repeat one loop forever.
     Impact: low-medium; wait for watch-time data to confirm the bed helps.
-12. **Run tools/check.py in CI** (preview/post workflows, warning-only at first). Impact: reliability.
-13. **Shared `arrow()` / `fill_poly()` helpers** in the engine (every recent spec copies them). Impact: low.
-14. **Focus camera, phase 2:** steps whose labels sit at both ends of the drawing get no push-in today (e.g. 021 step 1,
+11. **Run tools/check.py in CI** (preview/post workflows, warning-only at first). Impact: reliability.
+12. **Shared `arrow()` / `fill_poly()` helpers** in the engine (every recent spec copies them). Impact: low.
+13. **Focus camera, phase 2:** steps whose labels sit at both ends of the drawing get no push-in today (e.g. 021 step 1,
     020 steps 5-8). Option: let a label that belongs to an earlier step fade out before the camera arrives, or a
     two-shot pan (left work, then right). Impact: low-medium.
-15. **Cache pip wheels in post.yml** (`setup-python` `cache: pip`). Impact: low.
-16. **Pipes and ducts in the 3D model:** 021's services barely read inside the trusses; a round member (`pipe()`, 8-12
+14. **Cache pip wheels in post.yml** (`setup-python` `cache: pip`). Impact: low.
+15. **Pipes and ducts in the 3D model:** 021's services barely read inside the trusses; a round member (`pipe()`, 8-12
     sided) with a strong fill would. Impact: low.
-17. **3D materials that read at a glance:** insulation and linings look alike in the blue palette; a hatched or
+16. **3D materials that read at a glance:** insulation and linings look alike in the blue palette; a hatched or
     dotted face fill for batts would help (020). Impact: low.
 
-18. **Hook claims about what's on screen:** when writing hooks, prefer a claim about the thing the model shows
+17. **Hook claims about what's on screen:** when writing hooks, prefer a claim about the thing the model shows
     ("this bridge was pushed across") over one about something hidden ("stands on hidden piles"), and always set
     `hook_hot`. Impact: content rule; judge against likes on 020-022.
 
-19. **Title steps back during the hook:** draw the header title smaller (or as a tag) for the hook's ~3.5s, full size
+18. **Title steps back during the hook:** draw the header title smaller (or as a tag) for the hook's ~3.5s, full size
     from step 1, so the claim has no competition at all. Try only if views data shows hook retention is weak.
     Impact: low-medium.
-20. **Depth cue, phase 2:** a soft contact shadow under the model on the ground plate, and per-pixel (not per-part)
+19. **Depth cue, phase 2:** a soft contact shadow under the model on the ground plate, and per-pixel (not per-part)
     fade for very long parts (022's deck, 024's trench). Impact: low-medium; more "rendered" look.
-21. **Cover, phase 2:** the strip's small "HOW IT'S BUILT // STEP BY STEP" line is unreadable at grid size; replace it
+20. **Cover, phase 2:** the strip's small "HOW IT'S BUILT // STEP BY STEP" line is unreadable at grid size; replace it
     with a category tag (e.g. "STRUCTURAL") in bigger type so the grid shows the series mix. Impact: low-medium.
-22. **Hook tag, phase 2:** show the tag on the cover too (it reads at full size, maybe not at grid size), and let
+21. **Hook tag, phase 2:** show the tag on the cover too (it reads at full size, maybe not at grid size), and let
     the x-ray interlude tag the step's orange parts the same way (e.g. "FIRST FLIGHT SEATED"). Impact: low-medium.
 
-23. **Peak check on the finished file:** have engine/build.py decode the final mp4 and print (or fail on) any peak
+22. **Peak check on the finished file:** have engine/build.py decode the final mp4 and print (or fail on) any peak
     over -1 dBFS, so an encoder overshoot like 025's is caught on every post, not only in a manual full build.
     Impact: reliability (no clipped first word).
-24. **Exploded view, phase 2:** while the model is apart, light the hook's parts (`hook_hot`) orange and tag them
+23. **Exploded view, phase 2:** while the model is apart, light the hook's parts (`hook_hot`) orange and tag them
     with `hook_tag`, so the payoff points back at the claim; or name each layer briefly. Impact: low-medium.
-25. **Ghost, phase 2:** a faint pulse on the ghost of the part the *next* step builds, in the last second of each
+24. **Ghost, phase 2:** a faint pulse on the ghost of the part the *next* step builds, in the last second of each
     step (a visual "coming up next"). Try only if the ghost itself doesn't hurt clarity. Impact: low-medium.
+
+25. **Post-day health check:** a small step at the end of post.yml (or the insights run) that confirms yesterday's
+    media id is a real numeric id with a permalink, and warns if posted.txt holds an `unknown-` id or the queue has
+    fewer than 3 days left. Impact: reliability; catches problems a day earlier.
+26. **Top band as a "detail" stage:** 028 and 029 both drew a "DETAIL A" box in the top band for the one moving part
+    (the joint, the board gap); an engine `detail_box()` helper (frame, title, zoom of a callback) would make it a
+    standard beat in every video (overlaps #3). Impact: medium.
 
 ## Tried and dropped
 

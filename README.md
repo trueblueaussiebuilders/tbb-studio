@@ -91,6 +91,11 @@ python -m engine.build videos/001-waffle-pod-slab --out out
 python -m engine.build videos/001-waffle-pod-slab --out out --frames 10 25   # PNG stills only
 ```
 
+Publishing (`publish/instagram.py`) retries transient Instagram errors, gives the video a fresh container if
+Instagram fails to process it, and checks whether a failed publish call went live before retrying, so it never
+double-posts; post.yml logs any live Reel in posted.txt even if a later step failed, retrying the push if another
+workflow pushed first. Test the retry logic offline with `python tools/test_publish.py`.
+
 ## Rules for content
 - Typical Australian details only. Every caption says the engineer's design governs.
 - No employer project names, drawings or photos.
