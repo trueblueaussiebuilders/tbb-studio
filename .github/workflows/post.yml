@@ -130,15 +130,28 @@ jobs:
             --cover-url "${{ needs.host.outputs.page_url }}${{ needs.build.outputs.slug }}-${{ github.run_id }}.jpg" \
             --id-file media_id.txt
 
+      # Runs even if the post step failed, as long as a Reel went live (media_id.txt is written the moment it does):
+      # a live Reel missing from posted.txt would be posted again the next day.
       - name: Log as posted
-        if: ${{ github.event.inputs.dry_run != 'true' }}
+        if: ${{ always() && github.event.inputs.dry_run != 'true' && needs.build.outputs.slug != '' }}
         run: |
-          echo "${{ needs.build.outputs.slug }}  $(date -u +%F)  $(cat media_id.txt)" >> posted.txt
+          if [ ! -s media_id.txt ]; then echo "Nothing was published, nothing to log."; exit 0; fi
+          line="${{ needs.build.outputs.slug }}  $(date -u +%F)  $(cat media_id.txt)"
           git config user.name "tbb-bot"
           git config user.email "tbb-bot@users.noreply.github.com"
-          git add posted.txt
-          git commit -m "Posted ${{ needs.build.outputs.slug }}"
-          git push
+          # another workflow (insights, a content run) may push to main at the same time: on a rejected push,
+          # start again from the latest main (only this step ever writes posted.txt) and retry
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            echo "$line" >> posted.txt
+            git add posted.txt
+            git commit -q -m "Posted ${{ needs.build.outputs.slug }}"
+            if git push origin HEAD:main; then echo "logged: $line"; exit 0; fi
+            echo "push rejected (attempt $i), retrying on the latest main"
+            sleep $((i * 5))
+          done
+          echo "::error::Posted, but couldn't log it. Add this line to posted.txt by hand or it will post again: $line"
+          exit 1
 
       - name: Dry run summary
         if: ${{ github.event.inputs.dry_run == 'true' }}

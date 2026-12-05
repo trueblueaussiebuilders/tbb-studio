@@ -27,7 +27,30 @@ def diagnose():
     print(f"user id: length {len(uid)}, all digits: {uid.isdigit()}")
 
 
-def call(method, path, params, versioned=True):
+TRANSIENT_HTTP = {429, 500, 502, 503, 504}
+TRANSIENT_CODES = {1, 2, 4, 17, 341}       # Graph API "unknown/temporary/rate limit" error codes
+CONTAINER_TRIES = 3                        # fresh containers when Instagram fails to process the video
+PUBLISH_TRIES = 3
+WAIT = 10                                  # s between container status checks (tests set 0)
+BACKOFF = 15                               # s, grows with each retry (tests set 0)
+
+
+class ApiError(Exception):
+    """A Graph API call that failed. `transient` = worth retrying (5xx, rate limit, network, is_transient)."""
+    def __init__(self, path, code, body, transient):
+        self.path, self.code, self.body, self.transient = path, code, body, transient
+        super().__init__(f"Instagram API error {code} on {path}: {body}")
+
+
+def _transient(code, body):
+    if code in TRANSIENT_HTTP: return True
+    try: err = json.loads(body).get("error", {})
+    except ValueError: return False
+    return bool(err.get("is_transient")) or err.get("code") in TRANSIENT_CODES
+
+
+def call(method, path, params, versioned=True, tries=1):
+    """One Graph API call. `tries` > 1 retries transient failures (only for calls that are safe to repeat)."""
     params = dict(params, access_token=token())
     url = f"{host()}/{VER}/{path}" if versioned else f"{host()}/{path}"
     data = None
@@ -35,33 +58,81 @@ def call(method, path, params, versioned=True):
         url += "?" + urllib.parse.urlencode(params)
     else:
         data = urllib.parse.urlencode(params).encode()
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, data=data, method=method), timeout=120) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            body = e.read().decode(errors="replace")
+            body = body.replace(token(), "***") if token() else body
+            err = ApiError(path, e.code, body, _transient(e.code, body))
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+            err = ApiError(path, "network", str(getattr(e, "reason", e)), True)
+        if not err.transient or attempt == tries - 1: raise err
+        print(f"retrying {path} after transient error ({err.code}): {err.body[:200]}")
+        time.sleep(BACKOFF * (attempt + 1))
+
+
+def _wait(cid):
+    """Container status once Instagram has processed the video: FINISHED, ERROR, EXPIRED or TIMEOUT."""
+    for _ in range(60):                       # up to ~10 min for Instagram to fetch + process the video
+        st = call("GET", cid, {"fields": "status_code,status"}, tries=4)
+        code = st.get("status_code"); print("status", code)
+        if code in ("FINISHED", "ERROR", "EXPIRED", "PUBLISHED"): return code, st
+        time.sleep(WAIT)
+    return "TIMEOUT", {}
+
+
+def _find_published(uid, caption):
+    """Media id of the Reel just published with this caption (the publish call failed, but it went through)."""
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, data=data, method=method), timeout=120) as r:
-            return json.loads(r.read())
-    except urllib.error.HTTPError as e:
-        body = e.read().decode(errors="replace")
-        body = body.replace(token(), "***") if token() else body
-        sys.exit(f"Instagram API error {e.code} on {path}: {body}")
+        res = call("GET", f"{uid}/media", {"fields": "id,caption,timestamp", "limit": 5}, tries=4)
+        for m in res.get("data", []):
+            if (m.get("caption") or "").strip() == caption.strip(): return m["id"]
+    except ApiError as e:
+        print(f"::warning::couldn't list recent media: {e}"[:300])
+    return None
 
 
-def post(video_url, caption, cover_url=None):
+def post(video_url, caption, cover_url=None, id_file=None):
+    """Publish a Reel. Retries are safe: a container is only ever published once, a failed processing run gets a
+    fresh container (an unpublished container just expires), and a failed publish call checks whether the Reel went
+    live anyway before trying again, so a flaky response never double-posts. Once it is live, nothing that follows
+    (permalink lookup) can fail the job: a live Reel that isn't logged in posted.txt would be posted again tomorrow."""
     uid = os.environ["IG_USER_ID"].strip()
     params = {"media_type": "REELS", "video_url": video_url, "caption": caption, "share_to_feed": "true"}
     if cover_url: params["cover_url"] = cover_url
-    c = call("POST", f"{uid}/media", params)
-    cid = c["id"]; print("container", cid)
-    for _ in range(60):                       # up to ~10 min for Instagram to fetch + process the video
-        st = call("GET", cid, {"fields": "status_code,status"})
-        code = st.get("status_code"); print("status", code)
+    for n in range(1, CONTAINER_TRIES + 1):
+        cid = call("POST", f"{uid}/media", params, tries=3)["id"]      # an unused container is harmless
+        print("container", cid)
+        code, st = _wait(cid)
         if code == "FINISHED": break
-        if code in ("ERROR", "EXPIRED"): sys.exit(f"container failed: {st}")
-        time.sleep(10)
-    else:
-        sys.exit("timed out waiting for Instagram to process the video")
-    pub = call("POST", f"{uid}/media_publish", {"creation_id": cid})
-    mid = pub["id"]
-    info = call("GET", mid, {"fields": "permalink"})
-    print("published", mid, info.get("permalink", ""))
+        msg = f"container {cid} {code.lower()}: {st}"
+        if n == CONTAINER_TRIES: sys.exit(f"{msg} (gave up after {n} containers)")
+        print(f"::warning::{msg}; trying a fresh container ({n + 1}/{CONTAINER_TRIES})")
+        time.sleep(BACKOFF * n)
+    mid = None
+    for n in range(1, PUBLISH_TRIES + 1):
+        try:
+            mid = call("POST", f"{uid}/media_publish", {"creation_id": cid})["id"]
+            break
+        except ApiError as e:
+            print(f"publish attempt {n} failed: {e}"[:400])
+            try: code = call("GET", cid, {"fields": "status_code"}, tries=4).get("status_code")
+            except ApiError as e2: code = None; print(f"couldn't check the container: {e2}"[:300])
+            if code == "PUBLISHED":                # it went live despite the error: never publish it twice
+                mid = _find_published(uid, caption) or f"unknown-{cid}"
+                print(f"::warning::publish call failed but the Reel is live (media {mid})")
+                break
+            if code is None or not e.transient or n == PUBLISH_TRIES:
+                raise
+            time.sleep(BACKOFF * n)
+    if id_file: open(id_file, "w").write(mid)  # written before anything else can fail
+    try:
+        link = "" if mid.startswith("unknown-") else call("GET", mid, {"fields": "permalink"}, tries=3).get("permalink", "")
+    except ApiError as e:
+        link = ""; print(f"::warning::published, but the permalink lookup failed: {e}"[:300])
+    print("published", mid, link)
     return mid
 
 
@@ -74,8 +145,7 @@ def main():
     d = sub.add_parser("delete"); d.add_argument("media_ids", nargs="+")
     a = ap.parse_args()
     if a.cmd == "post":
-        mid = post(a.video_url, open(a.caption_file).read().strip(), a.cover_url)
-        if a.id_file: open(a.id_file, "w").write(mid)
+        post(a.video_url, open(a.caption_file).read().strip(), a.cover_url, a.id_file)
     elif a.cmd == "refresh":
         if token().startswith("EA"):
             print("Facebook/unified-login token: no self-refresh endpoint; check expiry in the 'check' output.")
@@ -95,7 +165,7 @@ def main():
                 exp = d.get("expires_at", 0)
                 print(f"token type: {d.get('type')}, valid: {d.get('is_valid')}, expires: "
                       f"{'never' if exp == 0 else time.strftime('%Y-%m-%d', time.gmtime(exp))}, scopes: {d.get('scopes')}")
-            except SystemExit as e:
+            except ApiError as e:
                 print("(couldn't inspect token)", str(e)[:200])
             me = call("GET", uid, {"fields": "username,name"})
             print("connected:", me.get("username"), "user_id", uid)
@@ -107,4 +177,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ApiError as e:
+        sys.exit(str(e))
