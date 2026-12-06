@@ -165,7 +165,61 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   024 0, 025 1, 026 0 (025's is the first comment since 013's); final call after 027. 029 timber deck keeps the proven
   form (familiar home thing + claim about the thing on screen: "every gap in this deck is on purpose").
 
+- 2026-12-06: still likes only (insights permission not enabled: the 12-05 run again got no reach or watch time).
+  013 post-tensioned slab 31, 014 curtain wall 31, 008 steel portal frame 30, 017 shower waterproofing 29, 012 road
+  pavement 24, 004 timber wall frame 23, 015 roof trusses 18, 003 10, 019 10, 024 house sewer drain 10, 005 9, 026
+  covered walkway 9 (1.5 days), 016 7, 009 6, 018 6, 022 5, 027 termite management 4 after ~12 hours, 020 4, 011 4,
+  006 3, 025 precast stairs 3, 023 steel re-roof 2, 010 1, 021 0, 001/002/007 0. Post time: 027 went out at ~8:20pm
+  (the 12-05 run started 50 min late) and got 4 at 12 hours, between 026's 6 (~8:40pm) and the ~10pm posts' 2, so
+  post time alone doesn't explain it; still thin. Comments on the question-first caption, final call: 023 0, 024 0,
+  025 1, 026 0, 027 0, so 1 comment in 5 posts against 3 in the 16 posts before the question existed. No measurable
+  lift; the question stays (it costs nothing and may help once reach grows) but it's no longer treated as the comment
+  lever (Backlog #5 updated). 030 kerb and channel keeps the proven form (familiar street thing + claim about the
+  thing on screen: "this kerb was squeezed out like toothpaste").
+
 ## Changelog
+
+### 2026-12-06: Exploded-view callback: the hook's claim lights up again when the model comes apart
+- **What:** in the result's exploded view, the hook's callout parts (`hook_hot`) tint orange as the layers lift
+  (the tint follows the explode amount, so it rises and settles with the model), and the hook tag (`hook_tag`) comes
+  back on a leader to the lifted part while the model is at least half apart. `explode_tag_layout()` places the
+  plate once per timeline: clear of the lifted model's silhouette over the whole time the tag shows (the camera keeps
+  turning), between the "3D // START TO FINISH" label and the progress ticks, left of the Reels buttons, with the
+  shortest leader to a visible callout face; the leader then tracks that face. `result_cam()` now gives the result
+  shot's camera to both the drawing and the tag (same maths as before). The tag plate code is shared with the hook
+  tag (`_place_tag()`, `_draw_tag()`). `META["explode_hot"] = False` per video, `EXPLODE_HOT = False` engine-wide;
+  videos without `hook_hot` are unchanged. engine/three_d.py: callout parts now fade out of the depth fog as their
+  tint fades in (`hot_mix` < 1), so the tint ramps smoothly instead of the part jumping to full brightness on the
+  first frame; at `hot_mix` = 1 (hook, x-ray, cover) nothing changes. Small fix: `dot()` starts a new path, so a dot
+  drawn right after text no longer fills a wedge from the end of the text (seen in 008's section and in the first
+  draft of 030).
+- **Why:** Backlog #23 and the phone review of 028/029: the hook shows the claim's parts in orange with a tag, then
+  the payoff (the exploded view, where the hidden layers show) was all blue and said nothing about the claim; the
+  orange came back only in the last second of the end card. Now the end of the result points straight back at what
+  the hook promised ("BRIDGE DECK", "DECK BOARD GAPS"), right before the end card where viewers decide to rewatch or
+  follow, and the orange runs through hook -> payoff -> loop.
+- **Checked:** before/after frames of 028 and 029 at the hook, the exploded hold and the end card (hold now orange with
+  the tag on clear space; frame 0 and the end card unchanged); exploded frames of 030 (tag below the kerb, clear of
+  the model). tools/check.py --queue clean (028, 029, 030) and on 024, 025 (tall stair model), 026; frames
+  3/15/27/35/40.5 of all 30 specs build. Full local build of 028 (next to post): 58.4s, audio and video 58.40s,
+  -16.3 LUFS, true peak -1.9 dBFS; with the real voice timings the tag shows for 0.94s (54.22-55.16s) of the 1.6s
+  exploded view; frames from the mp4 at 0 / 54.6 / 58.3s as expected (loop intact).
+- **First video:** 028-bridge-expansion-joint (posts 2026-12-06) and every video with `hook_hot` + `hook_tag`. No
+  spec changes needed.
+- **Files:** engine/blueprint.py, engine/three_d.py, README.md.
+
+### 2026-12-06 (content): 030 kerb and channel
+- Section through a slipformed kerb: natural ground, a string line pin with the string seen end-on and an OFFSET
+  dimension to the kerb line, the ground trimmed level, a crushed rock base spread and a plate compactor pass, the
+  machine's steel mould dropping over the base with a hopper and a sensor arm reaching to the string, stiff concrete
+  filling the mould, then the mould dissolving (dashed) and a "NO FORMWORK" stamp, an edging tool along the top edges,
+  curing compound sprayed (blue film), backfill and grass behind, the road base and asphalt built up to the lip and
+  rain running down the crossfall into the channel. An "ALONG THE STREET" elevation in the top band (steps 3-6) shows
+  the machine roll in, fill its hopper and creep forward with the kerb growing out of its back, then joints cut
+  across the kerb. Steps 3-6 framed by hand at zoom 1.0 (the inset spans the width, so a push-in would cut it).
+  Result: "NO FORMWORK." with the mould's outline pulsing. 3D: base strip, string line pins, the kerb machine (mould,
+  body, hopper, tracks, sensor arm) at the end of a run of kerb lengths with joints (profile x1.6 so it reads), the
+  newest lengths nearest the machine, then backfill, road pavement and footpath (hook callout + tag "EXTRUDED KERB").
 
 ### 2026-12-05: Publish retries that never double-post + posted.txt push retry
 - **What:** (1) publish/instagram.py: `call()` now raises `ApiError` with a `transient` flag (HTTP 429/5xx, network
@@ -743,8 +797,9 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 4. **Faster 3D rendering in the post build:** 015's render took ~9 min on the runner (2 cores); cache the static
    parts' layer between frames or render the 3D at a lower supersample when it's moving fast. Impact: reliability
    (posts land closer to 7:30pm, more headroom).
-5. **Judge the question-first caption on 023-027** (shipped 2026-12-01). If they still get no comments, drop the
-   question and try a pinned comment or an on-screen prompt instead (the on-screen one needs Mathew's OK). Impact: comments.
+5. **Comments lever (question caption judged 2026-12-06: no lift, 1 comment on 023-027).** Next options, both
+   need Mathew's OK: an on-screen question on the end card (the content rule says the end card is only "Follow for
+   more"), or Mathew pinning a first comment by hand (the API can't pin). Impact: comments.
 6. **On-screen number in the hook** (e.g. "90% OF THIS ROAD IS ROCK") where a safe, general figure exists. Impact: medium.
 7. **Infrastructure hooks:** all three infrastructure posts are at the bottom. Next one should be the most relatable
    (a bridge or road people use daily) with a surprise claim, or try a "you drive over this every day" framing.
@@ -783,8 +838,9 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 22. **Peak check on the finished file:** have engine/build.py decode the final mp4 and print (or fail on) any peak
     over -1 dBFS, so an encoder overshoot like 025's is caught on every post, not only in a manual full build.
     Impact: reliability (no clipped first word).
-23. **Exploded view, phase 2:** while the model is apart, light the hook's parts (`hook_hot`) orange and tag them
-    with `hook_tag`, so the payoff points back at the claim; or name each layer briefly. Impact: low-medium.
+23. **Exploded view, phase 3:** with the real voice timings the callback tag shows for under a second (028: 0.94s).
+    When the result leaves time, hold the exploded view longer (e.g. hold 30% of the window instead of 20%) or let
+    the explode start earlier by shortening the replay. Impact: low-medium; the payoff reads more easily.
 24. **Ghost, phase 2:** a faint pulse on the ghost of the part the *next* step builds, in the last second of each
     step (a visual "coming up next"). Try only if the ghost itself doesn't hurt clarity. Impact: low-medium.
 
@@ -794,6 +850,13 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 26. **Top band as a "detail" stage:** 028 and 029 both drew a "DETAIL A" box in the top band for the one moving part
     (the joint, the board gap); an engine `detail_box()` helper (frame, title, zoom of a callback) would make it a
     standard beat in every video (overlaps #3). Impact: medium.
+
+27. **Stray-path probe in tools/check.py:** flag any spec `ctx.arc()` / `ctx.line_to()` that starts from a
+    leftover current point (text leaves one), the bug behind 008's wedge and 030's first-draft diagonal line.
+    Impact: reliability; catches a whole class of drawing glitches automatically.
+28. **Detail inset helper:** 028, 029 and now 030 each hand-built a top-band box (detail A / along the street);
+    an engine `inset_box(ctx, t, a, title, x0, y0, x1, y1)` frame + title + fade would cut ~20 lines per spec and
+    keep insets consistent (same as #26; merge them when built). Impact: medium.
 
 ## Tried and dropped
 

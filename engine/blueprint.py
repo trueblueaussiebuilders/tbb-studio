@@ -120,7 +120,8 @@ def clip_rect(ctx, x1, y1, x2, y2):
 
 
 def dot(ctx, x, y, r, col, alpha=1.0):
-    ctx.set_source_rgba(*col, alpha); ctx.arc(x, y, r, 0, 2 * math.pi); ctx.fill()
+    # new_path: text() leaves a current point, and arc() would otherwise join it into the dot as a filled wedge
+    ctx.set_source_rgba(*col, alpha); ctx.new_path(); ctx.arc(x, y, r, 0, 2 * math.pi); ctx.fill()
 
 
 def leader(ctx, p, col, tip, elbow, label, size=24, anchor="l"):
@@ -338,11 +339,12 @@ HOOK_TAG_BOTTOM = 1520   # the tag plate stays above this (the Reels caption/UI 
 HOOK_TAG_X = (90, 930)   # ... and inside these (the Reels buttons sit over the right edge)
 
 
-def _hot_faces(spec, cam):
-    """Screen points (part index, face index, (x, y)) of the camera-facing faces of the hook's callout parts."""
+def _hot_faces(spec, cam, parts=None):
+    """Screen points (part index, face index, (x, y)) of the camera-facing faces of the hook's callout parts
+    (in `parts`, default the finished model)."""
     from engine import three_d as td
     hl = hook_hot(spec)
-    parts = _model(spec)[0]
+    parts = _model(spec)[0] if parts is None else parts
     out = []
     for pi, p in enumerate(parts):
         if not hl(p): continue
@@ -365,15 +367,15 @@ def _tag_cam(spec, cy, yaw):
     return td.Camera(cfg["target"], yaw, cfg.get("pitch", 18), cfg["dist"], cfg["scale"], 540, cy)
 
 
-def _model_layer(spec, cy, yaw, highlight=None, solid_only=False):
-    """The finished model rendered alone at the hook's camera: (alpha mask HxW, RGB HxWx3) as numpy arrays.
-    solid_only leaves out the ground (base parts)."""
+def _model_layer(spec, cy, yaw, highlight=None, solid_only=False, parts=None, cam=None):
+    """The finished model (or `parts`) rendered alone at the hook's camera (or `cam`): (alpha mask HxW,
+    RGB HxWx3) as numpy arrays. solid_only leaves out the ground (base parts)."""
     import numpy as np
     import cairo as _cairo                      # the real module (tools/check.py swaps this module's `cairo`)
     from engine import three_d as td
     surf = _cairo.ImageSurface(_cairo.FORMAT_ARGB32, W, H)
-    parts = [p for p in _model(spec)[0] if not (solid_only and p.base)]
-    td.render(_cairo.Context(surf), parts, _tag_cam(spec, cy, yaw), highlight=highlight,
+    parts = [p for p in (_model(spec)[0] if parts is None else parts) if not (solid_only and p.base)]
+    td.render(_cairo.Context(surf), parts, cam or _tag_cam(spec, cy, yaw), highlight=highlight,
               hot_fill=HOT_FILL if highlight else 0.0)
     a = np.frombuffer(surf.get_data(), np.uint8).reshape(H, surf.get_stride() // 4, 4)[:, :W]
     return a[..., 3] > 30, a[..., 2::-1].astype(np.float32)          # BGRA -> RGB (premultiplied)
@@ -412,26 +414,33 @@ def hook_tag_layout(spec, ctx):
                 faces.append((pi, fi, x, y))
         size, gap = hook_type(ctx, spec)
         sub_y = HOOK_Y0 + (len(spec.META["hook"]) - 1) * gap + HOOK_SUB_GAP
-        font(ctx, HOOK_TAG_SIZE, True)
-        pw = ctx.text_extents(tag).x_advance + 32
-        ph = round(HOOK_TAG_SIZE * 1.2) + 10
-        m = 14                                                         # clear margin around the plate
-        ii = np.pad(mask.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
-        best = None
-        for py in range(int(sub_y + 34 + ph / 2), int(HOOK_TAG_BOTTOM - ph / 2) + 1, 6):
-            y0, y1 = int(py - ph / 2 - m), int(py + ph / 2 + m)
-            for px in range(int(HOOK_TAG_X[0] + pw / 2), int(HOOK_TAG_X[1] - pw / 2) + 1, 6):
-                x0, x1 = int(px - pw / 2 - m), int(px + pw / 2 + m)
-                if ii[y1, x1] - ii[y0, x1] - ii[y1, x0] + ii[y0, x0]: continue      # touches the model
-                for pi, fi, fx, fy in faces:
-                    ex = clamp(fx, px - pw / 2, px + pw / 2); ey = clamp(fy, py - ph / 2, py + ph / 2)
-                    d = math.hypot(fx - ex, fy - ey)
-                    cost = d + 3 * max(0, 50 - d) + 0.15 * abs(fx - px)  # short leader, not stubby, plate roughly over it
-                    if best is None or cost < best[0]: best = (cost, pi, fi, px, py)
-        if best:
-            L = {"tag": tag, "pi": best[1], "fi": best[2], "x": best[3], "y": best[4], "pw": pw, "ph": ph}
+        L = _place_tag(ctx, tag, mask, faces, sub_y + 34, HOOK_TAG_BOTTOM)
     spec._hook_tag_layout = L
     return L
+
+
+def _place_tag(ctx, tag, mask, faces, ytop, ybot, xr=HOOK_TAG_X):
+    """Free spot for a tag plate between ytop/ybot and inside xr, clear of `mask` (the model's silhouette), with
+    the shortest leader to one of `faces` [(part index, face index, x, y)]. Layout dict or None."""
+    import numpy as np
+    font(ctx, HOOK_TAG_SIZE, True)
+    pw = ctx.text_extents(tag).x_advance + 32
+    ph = round(HOOK_TAG_SIZE * 1.2) + 10
+    m = 14                                                         # clear margin around the plate
+    ii = np.pad(mask.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    best = None
+    for py in range(int(ytop + ph / 2), int(ybot - ph / 2) + 1, 6):
+        y0, y1 = int(py - ph / 2 - m), int(py + ph / 2 + m)
+        for px in range(int(xr[0] + pw / 2), int(xr[1] - pw / 2) + 1, 6):
+            x0, x1 = int(px - pw / 2 - m), int(px + pw / 2 + m)
+            if ii[y1, x1] - ii[y0, x1] - ii[y1, x0] + ii[y0, x0]: continue      # touches the model
+            for pi, fi, fx, fy in faces:
+                ex = clamp(fx, px - pw / 2, px + pw / 2); ey = clamp(fy, py - ph / 2, py + ph / 2)
+                d = math.hypot(fx - ex, fy - ey)
+                cost = d + 3 * max(0, 50 - d) + 0.15 * abs(fx - px)  # short leader, not stubby, plate roughly over it
+                if best is None or cost < best[0]: best = (cost, pi, fi, px, py)
+    if not best: return None
+    return {"tag": tag, "pi": best[1], "fi": best[2], "x": best[3], "y": best[4], "pw": pw, "ph": ph}
 
 
 def draw_hook_tag(ctx, spec, cy, yaw, alpha=1.0, appear=None, pop=0.0):
@@ -448,6 +457,11 @@ def draw_hook_tag(ctx, spec, cy, yaw, alpha=1.0, appear=None, pop=0.0):
     cam = _tag_cam(spec, cy, yaw)
     vv = [cam.view(part.v[i]) for i in td.FACES[L["fi"]]]
     ax, ay = cam.proj(tuple(sum(v[j] for v in vv) / 4 for j in range(3)))
+    _draw_tag(ctx, L, ax, ay, alpha, pop)
+
+
+def _draw_tag(ctx, L, ax, ay, alpha=1.0, pop=0.0):
+    """Orange leader from (ax, ay) to the tag plate laid out in L (hook tag / exploded-view tag)."""
     pw, ph, px, py = L["pw"], L["ph"], L["x"], L["y"]
     ex, ey = clamp(ax, px - pw / 2 + 14, px + pw / 2 - 14), clamp(ay, py - ph / 2, py + ph / 2)
     if alpha < 1: ctx.push_group()
@@ -788,6 +802,83 @@ def explode_fit(spec, cy, yaw, parts):
     return k
 
 
+# ---------------------------------------------------------------- exploded-view callback: the hook's claim again
+EXPLODE_HOT = True       # engine-wide switch; per video META["explode_hot"] = False
+EXPLODE_TAG_Y = (440, 1214)   # the tag plate stays under the "3D // START TO FINISH" label and above the ticks
+EXPLODE_TAG_ON = 0.5     # the tag shows while the model is at least this far apart (it's gone before it settles)
+
+
+def explode_hot_on(spec):
+    return bool(EXPLODE_HOT and spec.META.get("explode_hot", True) and explode_on(spec) and hook_hot(spec))
+
+
+def result_cam(spec, tl, t, e=0.0):
+    """(cy, yaw, scale_mul, parts) of the result's 3D shot at time t, with the model e (0..1) exploded."""
+    cfg = _model(spec)[1]
+    u = (t - tl.res0) / max(tl.end0 - tl.res0, 1)
+    cy, yaw = cfg.get("cy_result", 820), cfg["yaw"] - 25 + 50 * u
+    if e <= 0: return cy, yaw, 1.0, None
+    xp = exploded_parts(spec, e)
+    return cy, yaw, explode_fit(spec, cy, yaw, xp), xp
+
+
+def _result_tag_cam(spec, cy, yaw, scale_mul):
+    from engine import three_d as td
+    cfg = _model(spec)[1]
+    return td.Camera(cfg["target"], yaw, cfg.get("pitch", 18), cfg["dist"], cfg["scale"] * scale_mul, 540, cy)
+
+
+def explode_tag_layout(spec, tl, ctx):
+    """Where the hook tag goes in the exploded view, worked out once per timeline: clear of the lifted model's
+    silhouette over the whole hold (the camera keeps turning), between the 3D label and the progress ticks, with
+    the shortest leader to a visible face of the callout parts. None if there's no tag, no hold or no free spot."""
+    key = (tl.res0, tl.end0)
+    c = getattr(spec, "_explode_tag_cache", None)
+    if c and c[0] == key: return c[1]
+    L = None
+    tag = spec.META.get("hook_tag", "").strip().upper()
+    w = explode_window(spec, tl) if tag and explode_hot_on(spec) else None
+    if w:
+        import numpy as np
+        hl = hook_hot(spec)
+        span = w[1] - w[0]
+        ts = [t for t in np.linspace(w[0], w[1], 41) if explode_amount(spec, tl, t) >= EXPLODE_TAG_ON]
+        if ts:
+            mask = np.zeros((H, W), bool)
+            for t in ts[::4] + [ts[-1]]:
+                cy, yaw, sm, xp = result_cam(spec, tl, t, explode_amount(spec, tl, t))
+                mask = mask | _model_layer(spec, cy, yaw, solid_only=True, parts=xp,
+                                           cam=_result_tag_cam(spec, cy, yaw, sm))[0]
+            tm = ts[len(ts) // 2]
+            cy, yaw, sm, xp = result_cam(spec, tl, tm, explode_amount(spec, tl, tm))
+            cam = _result_tag_cam(spec, cy, yaw, sm)
+            rgb = _model_layer(spec, cy, yaw, highlight=hl, parts=xp, cam=cam)[1]
+            faces = []
+            for pi, fi, (x, y) in _hot_faces(spec, cam, parts=xp):
+                xi, yi = int(round(x)), int(round(y))
+                if 0 <= xi < W and 0 <= yi < H and rgb[yi, xi, 0] > rgb[yi, xi, 2] + 25:
+                    faces.append((pi, fi, x, y))
+            L = _place_tag(ctx, tag, mask, faces, *EXPLODE_TAG_Y)
+    spec._explode_tag_cache = (key, L)
+    return L
+
+
+def draw_explode_tag(ctx, spec, tl, t, e, alpha=1.0):
+    """The hook tag again, on the lifted callout parts while the model is apart (the payoff points back at the
+    claim). Fades in once the layers are mostly apart and out before they settle."""
+    a = alpha * clamp((e - EXPLODE_TAG_ON) / (1 - EXPLODE_TAG_ON) * 1.6)
+    if a <= 0.01: return
+    L = explode_tag_layout(spec, tl, ctx)
+    if not L: return
+    from engine import three_d as td
+    cy, yaw, sm, xp = result_cam(spec, tl, t, e)
+    cam = _result_tag_cam(spec, cy, yaw, sm)
+    part = xp[L["pi"]]
+    vv = [cam.view(part.v[i]) for i in td.FACES[L["fi"]]]
+    ax, ay = cam.proj(tuple(sum(v[j] for v in vv) / 4 for j in range(3)))
+    _draw_tag(ctx, L, ax, ay, a)
+
+
 def replay_appear(spec, tl, t):
     """appear(part) for the build replay (None once it's finished, or if the video opts out)."""
     w = replay_window(spec, tl)
@@ -896,14 +987,14 @@ def draw_frame(spec, tl, t):
                 ghost=lambda p: not p.base and p.order > xc["upto"])
         text(ctx, "3D  //  BUILT SO FAR", 90, 385, 24, BLUE, alpha=0.9 * clamp(2 * kx - 1), bold=True, spacing=2)
     elif k3 > 0 and not (t >= tl.end0 and end_model_on(spec)):   # the end card carries the model on from here
-        cfg = m3[1]
-        u = (t - tl.res0) / max(tl.end0 - tl.res0, 1)
-        cy3, yaw3 = cfg.get("cy_result", 820), cfg["yaw"] - 25 + 50 * u
         ke = explode_amount(spec, tl, t)               # exploded view after the replay (every layer at once)
+        cy3, yaw3, sm, xp = result_cam(spec, tl, t, ke)
         if ke > 0:
-            xp = exploded_parts(spec, ke)
-            _draw3d(ctx, spec, cy3, yaw3, alpha=k3, appear=replay_appear(spec, tl, t), parts=xp,
-                    scale_mul=explode_fit(spec, cy3, yaw3, xp))
+            # callback: the hook's callout parts glow orange again while the model is apart, with the hook tag
+            hl = hook_hot(spec) if explode_hot_on(spec) else None
+            _draw3d(ctx, spec, cy3, yaw3, alpha=k3, appear=replay_appear(spec, tl, t), parts=xp, scale_mul=sm,
+                    highlight=hl, hot_mix=ke if hl else 1.0, hot_fill=HOT_FILL if hl else 0.0)
+            if hl: draw_explode_tag(ctx, spec, tl, t, ke, alpha=k3)
         else:
             _draw3d(ctx, spec, cy3, yaw3, alpha=k3, appear=replay_appear(spec, tl, t))
         text(ctx, "3D  //  START TO FINISH", 90, 385, 24, BLUE, alpha=0.9 * clamp(2 * kr - 1), bold=True, spacing=2)

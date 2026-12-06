@@ -193,8 +193,9 @@ def render(ctx, parts, cam, alpha=1.0, highlight=None, appear=None, ghost=None, 
             if _dot(n, fc) >= 0: continue                              # faces away from the camera
             shade = 0.35 + 0.65 * max(0.0, _dot(n, LIGHT_V))           # light from upper-left-front
             col = mix(BG, BLUE, FILL.get(part.kind, 0.1) + 0.25 * shade)
-            if not part.base and not (hot_fill and highlight and highlight(part)):
-                col = mix(col, BG, FOG_FACE * fog(fc[2]))
+            if not part.base:                   # callout parts fade out of the fog as their tint fades in
+                hotk = clamp(hot_mix) if (hot_fill and highlight and highlight(part)) else 0.0
+                if hotk < 1: col = mix(col, BG, FOG_FACE * fog(fc[2]) * (1 - hotk))
             if hot_fill and highlight and highlight(part):
                 col = mix(col, ORANGE, clamp(hot_fill * hot_mix) * (0.55 + 0.45 * shade))
             P = [sp[i] for i in f]; D = [vv[i][2] for i in f]
@@ -209,7 +210,8 @@ def render(ctx, parts, cam, alpha=1.0, highlight=None, appear=None, ghost=None, 
         ea = a * (0.8 + 0.15 * hot_mix if hot else 0.8)
         ew = (1.6 if part.kind != "ground" else 1.0) * (1 + 0.4 * hot_mix * bool(hot_fill) if hot else 1) * SS / 2.0
         for i, j in _EDGES:
-            ef = 1.0 if part.base or hot else FOG_EDGE[0] + (FOG_EDGE[1] - FOG_EDGE[0]) * fog((vv[i][2] + vv[j][2]) / 2)
+            ef = 1.0 if part.base else FOG_EDGE[0] + (FOG_EDGE[1] - FOG_EDGE[0]) * fog((vv[i][2] + vv[j][2]) / 2)
+            if hot: ef += (1.0 - ef) * clamp(hot_mix)                  # hot_mix 1 (hook, x-ray): no fog, as before
             _seg(pcol, acov, zb, sp[i], sp[j], vv[i][2], vv[j][2], edge, ea * ef, ew)
 
     for cz, part, vv, sp, a in ghosts:                               # x-ray: not built yet
