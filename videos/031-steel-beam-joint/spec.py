@@ -155,13 +155,10 @@ HY0, HY1 = 533, 557                   # hole
 SY0, SY1 = 535, 555                   # bolt shank
 
 
-def detail(ctx, t, tl, a):
-    if a <= 0: return
+def detail(ctx, t, tl, k):
+    a = detail_open(ctx, k, (IX0, IY0, IX1, IY1), src=(CEN[0], CEN[1], 32), title="DETAIL A")
+    if not a: return
     s3, s4, s5 = tl.s(3), tl.s(4), tl.s(5)
-    ctx.push_group()
-    fill_poly(ctx, rect_pts(IX0, IY0, IX1, IY1)[:4], BG, 0.95)
-    polyline(ctx, rect_pts(IX0, IY0, IX1, IY1), 1, WHITE, 2, alpha=0.7)
-    text(ctx, "DETAIL A", IX1 - 16, IY0 + 28, 22, BLUE, bold=True, anchor="r", spacing=1)
     text(ctx, "PLAN THROUGH BOLT", IX0 + 16, IY0 + 28, 18, BLUE, bold=True, spacing=1)
     ctx.save(); ctx.translate(640, 548); ctx.scale(1.3, 1.3); ctx.translate(-640, -548)   # content at 1.3x
     align = prog(t, s3 + 0.9, 0.6)                       # the pin pulls the web hole into line
@@ -219,7 +216,7 @@ def detail(ctx, t, tl, a):
         arrow(ctx, [(WB0 + 12, 568), (WB0 + 12, 604)], ksa, ORANGE, 3, head=12)
         text(ctx, "BOLT IN SHEAR", 790, 552, 18, ORANGE, alpha=ksa, bold=True, anchor="c")
     ctx.restore()
-    ctx.pop_group_to_source(); ctx.paint_with_alpha(a)
+    detail_close(ctx, a)
 
 
 def draw_section(ctx, t, tl):
@@ -303,12 +300,7 @@ def draw_section(ctx, t, tl):
     label(ctx, clamp((t - s2 - 2.3) / 0.7), c2, (BOLTS[2][0] + 10, BOLTS[2][1] + 10), (470, 1040), "HOLES LINE UP",
           a=gone(t, s3 + 0.3))
 
-    # ---- 3 detail A marker on the middle bolt; first bolts in
-    ka = prog(t, s3 + 0.2, 0.4) * gone(t, s6, 0.4)
-    if ka > 0:
-        ctx.set_source_rgba(*BLUE, ka); ctx.set_line_width(2.5); ctx.set_dash([6, 5]); ctx.new_path()
-        ctx.arc(*CEN, 32, 0, 2 * math.pi); ctx.stroke(); ctx.set_dash([])
-        text(ctx, "A", CEN[0] + 40, CEN[1] - 14, 26, BLUE, alpha=ka, bold=True)
+    # ---- 3 first bolts in (detail A's marker on the middle bolt is drawn by the engine's detail box)
     label(ctx, clamp((t - s3 - 2.5) / 0.7), tl.col(3, t), (BOLTS[0][0] + 14, BOLTS[0][1] + 14), (470, 1040),
           "FIRST BOLTS", a=gone(t, s4 + 0.3))
     label(ctx, clamp((t - s4 - 1.2) / 0.7), tl.col(4, t), (BOLTS[2][0] + 14, BOLTS[2][1] + 14), (470, 1040),
@@ -330,7 +322,7 @@ def draw_section(ctx, t, tl):
     if kcd > 0:
         arrow(ctx, [(CX0 + 70, 900), (CX0 + 70, 1160)], kcd, BLUE, 4, head=14)
         arrow(ctx, [(PX0 + 30, 850), (CX0 + 84, 850)], kcd, BLUE, 3, head=11)
-    label(ctx, clamp((t - s5 - 0.4) / 0.7), BLUE, (560, BT - 30), (500, 662), "FLOOR LOAD", anchor="r", a=gone(t, s6 + 0.3))
+    label(ctx, clamp((t - s5 - 0.4) / 0.7), BLUE, (560, BT - 30), (524, 662), "FLOOR LOAD", anchor="r", a=gone(t, s6 + 0.3))
     label(ctx, clamp((t - s5 - 1.8) / 0.7), BLUE, (CX0 + 70, 1110), (400, 1170), "INTO THE COLUMN",
           a=gone(t, s6 + 0.3))
     label(ctx, clamp((t - s5 - 1.2) / 0.7), BLUE, (BOLTS[2][0] + 14, BOLTS[2][1] + 14), (470, 1070),
@@ -416,7 +408,7 @@ def draw_section(ctx, t, tl):
           a=gone(t, r0 + 0.1))
 
     # ---- detail A (steps 3-5)
-    detail(ctx, t, tl, prog(t, s3 + 0.1, 0.5) * gone(t, s6 + 0.1, 0.4))
+    detail(ctx, t, tl, prog(t, s3 + 0.1, 0.7) * gone(t, s6 + 0.1, 0.5))
 
     # ---- result
     if t >= r0:

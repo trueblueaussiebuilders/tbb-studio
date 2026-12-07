@@ -177,7 +177,39 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   lever (Backlog #5 updated). 030 kerb and channel keeps the proven form (familiar street thing + claim about the
   thing on screen: "this kerb was squeezed out like toothpaste").
 
+- 2026-12-07: still likes only (insights permission not enabled: the 12-06 run again got "(#10) Application does
+  not have permission"). 013 post-tensioned slab 31, 014 curtain wall 31, 008 steel portal frame 30, 017 shower
+  waterproofing 29, 012 road pavement 24, 004 timber wall frame 23, 015 roof trusses 18, 003 10, 019 10, 024 10, 005 9,
+  026 covered walkway 9, 016 7, 009 6, 018 6, 027 termite management 6 (1.5 days), 022 5, 011 4, 020 4, 006 3, 025 3,
+  028 bridge expansion joint 3 after ~12.5 hours, 023 2, 010 1, 001/002/007/021 0. 028 went out at ~8:25pm (the 12-06
+  run started 47 min late), so post time was near the intended slot, and it still started at the low end (027 4,
+  026 6 at the same age). It's the fourth infrastructure post and, like the other three, started slowly even with the
+  most relatable angle yet (a bridge you drive onto), so infrastructure stays the weakest category across 4 of 4.
+  Structural keeps the strongest record (008, 013 top three; 019 mid; 025 low), so 031 steel beam joint goes with the
+  "skeleton" reveal that worked for 008 plus a claim about the thing on screen ("this beam hangs on a handful of
+  bolts").
+
 ## Changelog
+
+### 2026-12-07: Detail callouts grow out of the drawing (engine `detail_open()` / `detail_close()`)
+- **What:** a shared helper for the "DETAIL A" zoom box in the top band. The spec passes the box and the part it
+  zooms on (`src=(x, y, r)`); the engine draws a dashed blue marker circle with its letter on that part, and the box
+  grows out of the marker (from 12% of its size, centred on the marker, out to its place in the top band) with two
+  connector lines from the marker to the box's outer corners, then shrinks back into the marker as it fades out.
+  The contents are drawn in the box's own coordinates and scaled + clipped with it, so they zoom out of the part too.
+  The engine draws the dark plate, the frame and the "DETAIL A" title (right-aligned); `src=None` gives a plain inset
+  that just fades (for views that aren't a zoom, like 030's "ALONG THE STREET").
+- **Why:** Backlog #3 / #26 / #28 (merged): 028, 029 and 030 each hand-built a top-band box (~20 lines per spec,
+  slightly different every time), and in the phone review of 029/031 the detail box just faded in up top with nothing
+  tying it to the part it shows, so a viewer had to guess what "DETAIL A" was a detail of. Now the zoom is a visible
+  move from the part to the box (a pattern interrupt mid-step), and the marker + connectors keep the link on screen.
+- **Checked:** before/after frames of 029 step 7 (box grows out of a board gap; the WET/DRY note moved to the box's
+  left so the engine's title has the right); 031 steps 3-5 (grows out of the middle bolt, shrinks back at step 6).
+  tools/check.py --queue clean (029, 030, 031: no label crossed by a connector); frames 3/15/27/35/40.5 of all 31
+  specs build. Full local build of 029 (next to post): 55.6s, video 55.63s / audio 55.62s, -16.2 LUFS, true peak
+  -1.5 dBFS; frames from the mp4 at 0 / 35.0 / 35.25 / 35.6 / 38 / 41.5s show the box growing, held and shrinking back.
+- **First video:** 029-timber-deck (posts 2026-12-07), then 031-steel-beam-joint. Older specs keep their own boxes.
+- **Files:** engine/blueprint.py, videos/029-timber-deck/spec.py, videos/031-steel-beam-joint/spec.py, README.md.
 
 ### 2026-12-07 (content): 031 steel beam joint
 - Elevation at the end of a steel floor beam: a column (cut top and bottom) arrives with a fin plate shop-welded on,
@@ -804,20 +836,21 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
    delay lands near 7:30pm, or trigger post.yml from an outside scheduler with workflow_dispatch. Impact: posts at
    the intended time; 12-05 notes: the ~8:40pm post (026) started as well as the best recent post, the ~10pm ones
    at a third of that.
-3. **Use the empty top band in every video:** turn the plan insets (015, 017, 018) and the detail boxes (015's bubble,
-   020's HEAD DETAIL) into engine helpers (`inset()` frame + caption cycling, `detail_box()`). Impact: medium, more to
-   look at during the 2D steps, and less copy-paste in specs.
-4. **Faster 3D rendering in the post build:** 015's render took ~9 min on the runner (2 cores); cache the static
+3. **Faster 3D rendering in the post build:** 015's render took ~9 min on the runner (2 cores); cache the static
    parts' layer between frames or render the 3D at a lower supersample when it's moving fast. Impact: reliability
    (posts land closer to 7:30pm, more headroom).
+4. **3D detail lens on the hook's callout parts:** small parts the claim is about (031's bolts, 029's board gaps)
+    are only a few pixels on the hook's model; a round "lens" over them at ~3x (the same z-buffer render, cropped)
+    would make the claim's parts readable on frame 0. Impact: medium (hook clarity on detail-sized claims).
 5. **Comments lever (question caption judged 2026-12-06: no lift, 1 comment on 023-027).** Next options, both
    need Mathew's OK: an on-screen question on the end card (the content rule says the end card is only "Follow for
    more"), or Mathew pinning a first comment by hand (the API can't pin). Impact: comments.
 6. **On-screen number in the hook** (e.g. "90% OF THIS ROAD IS ROCK") where a safe, general figure exists. Impact: medium.
 7. **Infrastructure hooks:** all three infrastructure posts are at the bottom. Next one should be the most relatable
    (a bridge or road people use daily) with a surprise claim, or try a "you drive over this every day" framing.
-   028 bridge expansion joint (posts 2026-12-06) tries this: "this bridge grows in summer", a
-   road bridge people drive onto, caption question about the bump. Impact: lifts the weakest slot in the rotation.
+   028 bridge expansion joint (posted 2026-12-06) tried this ("this bridge grows in summer", a road bridge people
+   drive onto) and still started slowly (3 likes at ~12 h): 4 of 4 infrastructure posts at the bottom. Next: lead
+   with a number or a safety angle, or post infrastructure less often if views confirm it. Impact: lifts the weakest slot in the rotation.
 8. **Save / comment prompt on the end card.** Needs Mathew's OK first: the current content rule is that the end card
    says only "Follow for more". Impact: saves and comments.
 9. **"Wrong vs right" / "Spot the defect" format** as a second series. Impact: shares; needs insights first.
@@ -833,11 +866,9 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     sided) with a strong fill would. Impact: low.
 16. **3D materials that read at a glance:** insulation and linings look alike in the blue palette; a hatched or
     dotted face fill for batts would help (020). Impact: low.
-
 17. **Hook claims about what's on screen:** when writing hooks, prefer a claim about the thing the model shows
     ("this bridge was pushed across") over one about something hidden ("stands on hidden piles"), and always set
     `hook_hot`. Impact: content rule; judge against likes on 020-022.
-
 18. **Title steps back during the hook:** draw the header title smaller (or as a tag) for the hook's ~3.5s, full size
     from step 1, so the claim has no competition at all. Try only if views data shows hook retention is weak.
     Impact: low-medium.
@@ -847,7 +878,6 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     with a category tag (e.g. "STRUCTURAL") in bigger type so the grid shows the series mix. Impact: low-medium.
 21. **Hook tag, phase 2:** show the tag on the cover too (it reads at full size, maybe not at grid size), and let
     the x-ray interlude tag the step's orange parts the same way (e.g. "FIRST FLIGHT SEATED"). Impact: low-medium.
-
 22. **Peak check on the finished file:** have engine/build.py decode the final mp4 and print (or fail on) any peak
     over -1 dBFS, so an encoder overshoot like 025's is caught on every post, not only in a manual full build.
     Impact: reliability (no clipped first word).
@@ -856,20 +886,15 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     the explode start earlier by shortening the replay. Impact: low-medium; the payoff reads more easily.
 24. **Ghost, phase 2:** a faint pulse on the ghost of the part the *next* step builds, in the last second of each
     step (a visual "coming up next"). Try only if the ghost itself doesn't hurt clarity. Impact: low-medium.
-
 25. **Post-day health check:** a small step at the end of post.yml (or the insights run) that confirms yesterday's
     media id is a real numeric id with a permalink, and warns if posted.txt holds an `unknown-` id or the queue has
     fewer than 3 days left. Impact: reliability; catches problems a day earlier.
-26. **Top band as a "detail" stage:** 028 and 029 both drew a "DETAIL A" box in the top band for the one moving part
-    (the joint, the board gap); an engine `detail_box()` helper (frame, title, zoom of a callback) would make it a
-    standard beat in every video (overlaps #3). Impact: medium.
-
-27. **Stray-path probe in tools/check.py:** flag any spec `ctx.arc()` / `ctx.line_to()` that starts from a
+26. **Stray-path probe in tools/check.py:** flag any spec `ctx.arc()` / `ctx.line_to()` that starts from a
     leftover current point (text leaves one), the bug behind 008's wedge and 030's first-draft diagonal line.
     Impact: reliability; catches a whole class of drawing glitches automatically.
-28. **Detail inset helper:** 028, 029 and now 030 each hand-built a top-band box (detail A / along the street);
-    an engine `inset_box(ctx, t, a, title, x0, y0, x1, y1)` frame + title + fade would cut ~20 lines per spec and
-    keep insets consistent (same as #26; merge them when built). Impact: medium.
+27. **Detail box, phase 2:** move the remaining hand-built insets of unposted videos onto `detail_open()` (030's
+    "ALONG THE STREET" with `src=None`), and give the connectors a short draw-on instead of fading with the box.
+    Impact: low (consistency).
 
 ## Tried and dropped
 

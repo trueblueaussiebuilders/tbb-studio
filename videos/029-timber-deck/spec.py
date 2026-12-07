@@ -291,12 +291,12 @@ def draw_section(ctx, t, tl):
                 y = 560 + u * 520
                 drop(ctx, gx, y, 5, BLUE, 0.9 * kr * (1 - clamp((y - 1040) / 40)))
     kb = prog(t, s7 + 0.2, 0.5) * gone(t, s8 + 0.2, 0.5)
-    if kb > 0:
-        # detail A: two boards and the gap between them at ~4x, in the top band
-        bx0, by0, bx1, by1 = 470, 520, 1000, 720
-        fill_poly(ctx, rect_pts(bx0, by0, bx1, by1)[:4], BG, 0.94 * kb)
-        polyline(ctx, rect_pts(bx0, by0, bx1, by1), 1, WHITE, 2, alpha=0.7 * kb)
-        text(ctx, "DETAIL A", bx0 + 14, by0 + 30, 22, BLUE, alpha=kb, bold=True, spacing=2)
+    # detail A: two boards and the gap between them at ~4x, in the top band; it grows out of a gap on the deck
+    bx0, by0, bx1, by1 = 470, 520, 1000, 720
+    ka = detail_open(ctx, kb, (bx0, by0, bx1, by1), src=(board_x(12)[1] + BRDG / 2, (DT + DB) / 2, 22),
+                     title="DETAIL A")
+    if ka:
+        kb = 1.0                                   # the box fades as a whole (detail_close)
         cx, g = 735, 4 * (BRDG - 2 * grow)
         bw = 4 * (BRDW + 2 * grow) * 0.7
         top, bot = 610, 680
@@ -312,9 +312,10 @@ def draw_section(ctx, t, tl):
             polyline(ctx, [(x, 573), (x, 597)], 1, ORANGE, 2.5, alpha=kb)
         wet = prog(t, s7 + 0.4, 0.6) * gone(t, s7 + 2.3, 0.4)
         dry = prog(t, s7 + 2.5, 0.5) * gone(t, s7 + 4.0, 0.4)
-        text(ctx, "WET: SWELLS", bx1 - 16, by0 + 30, 24, BLUE, alpha=kb * wet, bold=True, anchor="r")
-        text(ctx, "DRY: SHRINKS", bx1 - 16, by0 + 30, 24, ORANGE, alpha=kb * dry, bold=True, anchor="r")
+        text(ctx, "WET: SWELLS", bx0 + 16, by0 + 32, 24, BLUE, alpha=kb * wet, bold=True)
+        text(ctx, "DRY: SHRINKS", bx0 + 16, by0 + 32, 24, ORANGE, alpha=kb * dry, bold=True)
         text(ctx, "GAP", cx, 708, 24, ORANGE, alpha=kb, bold=True, anchor="c")
+        detail_close(ctx, ka)
     label(ctx, clamp((t - s7 - 0.8) / 0.7), BLUE, (board_x(8)[1] + 4, DT - 40), (420, 700), "RAIN DRAINS",
           anchor="r", a=gone(t, s7 + 2.3))
 

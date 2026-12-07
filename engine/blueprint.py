@@ -230,6 +230,90 @@ def stamp(ctx, label, x, y, p, col, fade=0.0, angle=-0.12):
     ctx.restore()
 
 
+# ---------------------------------------------------------------- detail callout (a zoomed box in the top band)
+DETAIL_START = 0.12      # the box starts this fraction of its size, centred on the source marker, and grows out of it
+DETAIL_LINK_A = 0.55     # connector lines (marker -> box corners) alpha
+
+
+def _detail_rect(box, src, g):
+    """Current (x0, y0, x1, y1) and content scale of a detail box that is `g` (0..1) of the way out of `src`."""
+    x0, y0, x1, y1 = box
+    bw, bh = x1 - x0, y1 - y0
+    if src is None:
+        return box, 1.0
+    s = DETAIL_START + (1 - DETAIL_START) * g
+    cx = src[0] + ((x0 + x1) / 2 - src[0]) * g
+    cy = src[1] + ((y0 + y1) / 2 - src[1]) * g
+    return (cx - bw * s / 2, cy - bh * s / 2, cx + bw * s / 2, cy + bh * s / 2), s
+
+
+def _detail_corners(rect, src):
+    """The two corners of `rect` that bound it as seen from `src` (the outermost lines of sight)."""
+    x0, y0, x1, y1 = rect
+    cs = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+    base = math.atan2(my - src[1], mx - src[0])
+    ang = [(math.atan2(y - src[1], x - src[0]) - base + math.pi) % (2 * math.pi) - math.pi for x, y in cs]
+    return cs[ang.index(min(ang))], cs[ang.index(max(ang))]
+
+
+def detail_open(ctx, k, box, src=None, title="DETAIL A", tag=None, col=BLUE):
+    """Start drawing a zoomed detail box (call detail_close(ctx) when its contents are drawn).
+
+    k: 0..1 visibility, from the spec's own fade (e.g. prog(t, s3, 0.6) * gone(t, s6, 0.4)). While k rises the box
+    grows out of the source marker on the drawing (and shrinks back into it as k falls), with connector lines from the
+    marker to the box, so the viewer sees where the zoom comes from.
+    box: final (x0, y0, x1, y1) of the box (usually in the top band, 440-720). Draw the contents in these coordinates;
+    they are scaled and clipped with the box.
+    src: (x, y, r) of the part being zoomed on the drawing: a dashed circle marks it, labelled with `tag` (default: the
+    title's last word, e.g. "A"). None: no marker, no connectors, the box just fades in (an inset, not a zoom).
+    Returns the box's alpha (0 and draws nothing while k <= 0); pass it to detail_close(ctx, a) when it's > 0:
+
+        a = detail_open(ctx, k, (330, 440, 990, 640), src=(318, 850, 32))
+        if a:
+            ...draw the contents in box coordinates...
+            detail_close(ctx, a)
+    """
+    if k <= 0: return 0.0
+    g = ease(clamp(k))
+    a = clamp(k * 2.5)
+    rect, s = _detail_rect(box, src, g)
+    x0, y0, x1, y1 = rect
+    ctx.push_group()
+    if src is not None:
+        sx, sy, sr = src
+        ctx.set_source_rgba(*col, 1); ctx.set_line_width(2.5); ctx.set_dash([7, 5]); ctx.new_path()
+        ctx.arc(sx, sy, sr, 0, 2 * math.pi); ctx.stroke(); ctx.set_dash([])
+        tg = tag if tag is not None else title.split()[-1]
+        if tg:
+            font(ctx, 26, True)
+            tw = ctx.text_extents(tg).x_advance
+            tx, ty = sx + sr * 0.75 + 6, sy - sr * 0.75 - 4
+            ctx.set_source_rgba(*BG, 0.9); ctx.rectangle(tx - 4, ty - 22, tw + 8, 28); ctx.fill()
+            text(ctx, tg, tx, ty, 26, col, bold=True)
+        for cx_, cy_ in _detail_corners(rect, (sx, sy)):
+            d = math.hypot(cx_ - sx, cy_ - sy)
+            if d > sr + 4:
+                ux, uy = (cx_ - sx) / d, (cy_ - sy) / d
+                polyline(ctx, [(sx + ux * sr, sy + uy * sr), (cx_, cy_)], 1, col, 2, alpha=DETAIL_LINK_A)
+    ctx.set_source_rgba(*BG, 0.95); ctx.new_path(); ctx.rectangle(x0, y0, x1 - x0, y1 - y0); ctx.fill()
+    polyline(ctx, rect_pts(x0, y0, x1, y1), 1, WHITE, 2, alpha=0.75)
+    ctx.save()
+    ctx.new_path(); ctx.rectangle(x0, y0, x1 - x0, y1 - y0); ctx.clip()
+    bx0, by0 = box[0], box[1]
+    ctx.translate(x0, y0); ctx.scale(s, s); ctx.translate(-bx0, -by0)
+    if title:
+        text(ctx, title, box[2] - 16, by0 + 28, 22, col, bold=True, anchor="r", spacing=1)
+    return a
+
+
+def detail_close(ctx, a=1.0):
+    """Finish a detail box started with detail_open() (a = the alpha it returned)."""
+    ctx.restore()
+    ctx.pop_group_to_source()
+    ctx.paint_with_alpha(clamp(a))
+
+
 # ---------------------------------------------------------------- caption
 QUESTION_FIRST = True    # the caption question opens the caption (was: after the first line)
 

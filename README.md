@@ -83,6 +83,10 @@ Blueprint ghost: during the steps the finished drawing (linework only, no labels
 under the live drawing, so step 1 starts on a full blueprint and each step fills in part of it. The engine renders
 it once from `draw_section` just before the result; keep anything that shouldn't be in it (a moving tool, a stamp)
 gone by then. `META["ghost"] = False` turns it off for one video.
+Detail callouts: `a = detail_open(ctx, k, (x0, y0, x1, y1), src=(x, y, r))` ... `detail_close(ctx, a)` draws a
+"DETAIL A" box (plate, frame, title) that grows out of a dashed marker on the part at `src` with connector lines to
+it, and shrinks back as `k` falls; draw the contents between the two calls in the box's own coordinates (they zoom
+with it). `src=None` gives a plain fading inset. Use it for every new top-band detail.
 Leader labels: call the engine's `label(ctx, p, col, tip, elbow, txt, anchor, a)` (28px on a dark plate) rather than
 copying one into the spec; `gone(t, t0)` fades a label out once it's no longer relevant.
 Then add `002-tilt-up-panel` to `queue.txt`. Shared look, panels, timing and end card live in `engine/blueprint.py`.
