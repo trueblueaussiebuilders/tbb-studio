@@ -179,6 +179,19 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-12-07 (content): 031 steel beam joint
+- Elevation at the end of a steel floor beam: a column (cut top and bottom) arrives with a fin plate shop-welded on,
+  the beam comes down on a crane hook and slings with the web holes lining up, a tapered pin and the first bolts,
+  every bolt tightened (hexagons turn as each one is done), the load path in blue (floor load onto the beam, along
+  it, through the bolts, down the column), the beam end rocking about the bolt group with the gap at the column face
+  ("ROOM TO ROTATE", exaggerated), trapezoidal steel deck and shear studs welded through it (flash per stud), mesh and
+  the slab poured with a COMPOSITE stamp. Detail A in the top band (steps 3-5, drawn at 1.3x) is a plan through one
+  bolt: the pin pulls the web into line, the bolt slides in, the nut spins on and clamps the web to the plate, then
+  the plate and web pull opposite ways with the bolt in shear. Result: "A HANDFUL OF BOLTS." with the bolt group
+  ringed. Steps 2-5 framed by hand at zoom 1.0 (detail A spans the top band). 3D: one bay, four I-section columns with
+  base plates and fin plates, two I-beams with exaggerated bolt heads at each end (hook callout + tag "BEAM-END
+  BOLTS"), trapezoidal deck, studs, mesh and the back half of the slab poured, so the exploded view shows every layer.
+
 ### 2026-12-06: Exploded-view callback: the hook's claim lights up again when the model comes apart
 - **What:** in the result's exploded view, the hook's callout parts (`hook_hot`) tint orange as the layers lift
   (the tint follows the explode amount, so it rises and settles with the model), and the hook tag (`hook_tag`) comes
