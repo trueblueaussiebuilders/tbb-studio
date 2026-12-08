@@ -946,12 +946,12 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 26. **Stray-path probe in tools/check.py:** flag any spec `ctx.arc()` / `ctx.line_to()` that starts from a
     leftover current point (text leaves one), the bug behind 008's wedge and 030's first-draft diagonal line.
     Impact: reliability; catches a whole class of drawing glitches automatically.
-28. **Reno momentum check:** 017 and 029 (both reno, both "you've seen this, here's why" claims) are the only two
-    breakouts since 014. If 035's reno post also starts well, try two reno-style home topics per rotation by giving
-    residential slots home-renovation angles (needs no schedule change). Impact: medium; judge on views once insights work.
 27. **Detail box, phase 2:** move the remaining hand-built insets of unposted videos onto `detail_open()` (030's
     "ALONG THE STREET" with `src=None`), and give the connectors a short draw-on instead of fading with the box.
     Impact: low (consistency).
+28. **Reno momentum check:** 017 and 029 (both reno, both "you've seen this, here's why" claims) are the only two
+    breakouts since 014. If 035's reno post also starts well, try two reno-style home topics per rotation by giving
+    residential slots home-renovation angles (needs no schedule change). Impact: medium; judge on views once insights work.
 
 ## Tried and dropped
 
