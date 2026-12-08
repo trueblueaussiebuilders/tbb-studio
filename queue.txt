@@ -31,3 +31,4 @@
 029-timber-deck
 030-kerb-and-channel
 031-steel-beam-joint
+032-suspended-ceiling

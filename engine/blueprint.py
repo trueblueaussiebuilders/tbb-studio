@@ -487,7 +487,7 @@ def hook_tag_layout(spec, ctx):
         # prefer callout parts that are already built on frame 0 (the hook starts the model hook_start built)
         parts = _model(spec)[0]
         n = max(p.order for p in parts) + 1
-        f0 = clamp(spec.META.get("hook_start", 0.5), 0.0, 0.95)
+        f0 = clamp(spec.META.get("hook_start", 0.5), 0.0, 1.05)
         early = lambda pi: parts[pi].order / n <= f0 - 0.05
         cands = _hot_faces(spec, _tag_cam(spec, cy, yaw))
         if any(early(c[0]) for c in cands): cands = [c for c in cands if early(c[0])]
@@ -1036,9 +1036,12 @@ def draw_frame(spec, tl, t):
             span = max(tl.hook - 1.0, 1.5)
             # Part-built first frame: frame 0 already shows the first `hook_start` of the build (default half),
             # so the autoplay frame is a recognisable structure, not an empty slab. The rest drops in over the hook.
+            # hook_start >= 1: frame 0 shows the finished model (for claims about the last thing built, e.g. 032's
+            # tiles, which would otherwise still be dropping in on frame 0); it only turns during the hook.
             f0 = clamp(M.get("hook_start", 0.5), 0.0, 0.95)
             tb = f0 * span + (1 - f0) * t + 0.1
-            appear = lambda part: 1.0 if part.order == 0 else clamp((tb - span * part.order / n) / 0.45)
+            appear = None if M.get("hook_start", 0.5) >= 1 else \
+                (lambda part: 1.0 if part.order == 0 else clamp((tb - span * part.order / n) / 0.45))
             yaw = cfg["yaw"] + 14 * (t / max(tl.hook, 1))
             hl = hook_hot(spec)
             _draw3d(ctx, spec, cfg.get("cy_hook", 1010), yaw, alpha=a, appear=appear, highlight=hl,

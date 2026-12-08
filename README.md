@@ -35,7 +35,7 @@ Automated blueprint-style construction Reels for [@trueblueaussiebuilders](https
 videos/002-tilt-up-panel/spec.py    # META (on-screen text), NARRATION (voice lines), CAPTION, draw_section()
 ```
 Optional: `model3d()` (3D model for the hook, result and cover; the hook starts it half built, change with
-`META["hook_start"] = 0.3` etc.) and `META["xray"] = {"after_step": 4, "upto": 12, "hot": [5, 6]}`
+`META["hook_start"] = 0.3` etc.; `1.0` starts it finished, for claims about the last thing built) and `META["xray"] = {"after_step": 4, "upto": 12, "hot": [5, 6]}`
 (a 3D "built so far" interlude at the end of that step; see IMPROVEMENTS.md).
 In the result, the 3D model rebuilds start to finish in build order (about 1.5s) before orbiting finished;
 turn that off per video with `META["replay"] = False`. Then the exploded view: every build order lifts apart (later

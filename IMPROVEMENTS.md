@@ -189,7 +189,36 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   "skeleton" reveal that worked for 008 plus a claim about the thing on screen ("this beam hangs on a handful of
   bolts").
 
+- 2026-12-08: still likes only (insights permission not enabled: the 12-07 run again got "(#10) Application does
+  not have permission"). 013 post-tensioned slab 31, 014 curtain wall 31, 008 steel portal frame 30, 017 shower
+  waterproofing 29, 012 road pavement 24, 004 timber wall frame 23, 015 roof trusses 18, 029 timber deck 15 after
+  ~12 hours, 003 10, 019 10, 024 10, 005 9, 026 covered walkway 9, 016 7, 009 6, 018 6, 027 termite management 6, 022 5,
+  011 4, 020 4, 006 3, 025 3, 028 bridge expansion joint 3, 023 2, 010 1, 001/002/007/021 0. 029 is the best first
+  half-day since 017 (15 vs 2-6 for 018-028 at the same age), even though it went out late (~9pm: the 12-07 run started
+  79 min late). It was the first post with the detail box growing out of the drawing and the exploded-view callback,
+  and it's a reno topic with a "you've seen this, here's why" claim about the thing on screen ("every gap in this deck
+  is on purpose"), the same form as 017 (the other reno breakout). Reno is now 2 breakouts (017, 029) out of 5,
+  against 1 of 5 for infrastructure. One post can't separate the new visuals from the topic; watch 030-032. 032
+  suspended ceiling keeps the form (a thing everyone has looked up at + a claim about it: "these tiles aren't fixed
+  at all").
+
 ## Changelog
+
+### 2026-12-08 (content): 032 suspended ceiling
+- Section across the main tees of an exposed-grid ceiling under a slab on steel beams: a laser on a tripod sweeps the
+  ceiling line and a wall angle is fixed to the wall, services go in first (sprinkler pipe, cable tray, a duct), beam
+  clamps and hangers drop to the ceiling line, main tees hang from them and are nudged level to the laser (level
+  ticks), cross tees run between the mains (Detail A in the room below grows out of a main tee: a plan of the grid,
+  cross tees clicking in bay by bay, 1200 and 600 dimensions), splayed brace wires with sway arrows crossed out, a
+  light fitting and an air vent (flexible duct) drop in, then the hero tile rises tilted through its opening, turns
+  flat above the grid and drops onto the flanges while the other tiles drop in, with gravity arrows. Result: "JUST
+  SITTING THERE." with the tiles glowing. Step 5 framed by hand (detail A spans the room).
+- 3D: a room corner (back and side walls, floor cut short NTS), steel beams over each main with the slab above over
+  the back bay, duct, pipe and tray, hangers, mains, cross tees, a splay brace, lights (glass) and vents with flexible
+  ducts, then the tiles (hook callout + tag "LAY-IN TILES"), one tilted on its way in and one opening still empty.
+- Engine: `META["hook_start"] = 1.0` now starts the hook on the finished model (it only turns). The claim is about the
+  tiles, the last build order, which at the old 0.95 cap were still dropping in on frame 0 with the tag faded.
+  Values below 1 behave exactly as before.
 
 ### 2026-12-07: Detail callouts grow out of the drawing (engine `detail_open()` / `detail_close()`)
 - **What:** a shared helper for the "DETAIL A" zoom box in the top band. The spec passes the box and the part it
