@@ -498,6 +498,13 @@ def hook_tag_layout(spec, ctx):
                 faces.append((pi, fi, x, y))
         size, gap = hook_type(ctx, spec)
         sub_y = HOOK_Y0 + (len(spec.META["hook"]) - 1) * gap + HOOK_SUB_GAP
+        discs = lens_discs(spec, ctx, cy, (yaw, yaw + 7, yaw + 14))
+        if discs:                                   # hook lens on: the tag keeps clear of it, leader from its ring
+            gy, gx = np.ogrid[:H, :W]
+            for dx_, dy_, r in discs:
+                mask = mask | ((gx - dx_) ** 2 + (gy - dy_) ** 2 < (r + 10) ** 2)
+            ll = hook_lens_layout(spec, ctx)
+            faces = [(ll["pi"], ll["fi"], discs[0][0], discs[0][1])]
         L = _place_tag(ctx, tag, mask, faces, sub_y + 34, HOOK_TAG_BOTTOM)
     spec._hook_tag_layout = L
     return L
@@ -541,6 +548,8 @@ def draw_hook_tag(ctx, spec, cy, yaw, alpha=1.0, appear=None, pop=0.0):
     cam = _tag_cam(spec, cy, yaw)
     vv = [cam.view(part.v[i]) for i in td.FACES[L["fi"]]]
     ax, ay = cam.proj(tuple(sum(v[j] for v in vv) / 4 for j in range(3)))
+    rim = lens_rim(spec, cy, yaw, (L["x"], L["y"]))
+    if rim: ax, ay = rim                            # the lens covers the part: the leader starts at its ring
     _draw_tag(ctx, L, ax, ay, alpha, pop)
 
 
@@ -557,6 +566,117 @@ def _draw_tag(ctx, L, ax, ay, alpha=1.0, pop=0.0):
     text(ctx, L["tag"], 0, round(HOOK_TAG_SIZE * 0.36), HOOK_TAG_SIZE, ORANGE, bold=True, anchor="c")
     ctx.restore()
     if alpha < 1: ctx.pop_group_to_source(); ctx.paint_with_alpha(clamp(alpha))
+
+
+# ---------------------------------------------------------------- hook lens: a magnifier over small callout parts
+LENS = True              # engine-wide switch; per video META["hook_lens"] = False (or True to force it on)
+LENS_R = 118             # lens radius px
+LENS_MAG = 4.0           # magnification
+LENS_AUTO_PX = 2600      # auto: the lens comes on when the callout parts show fewer orange px than this on frame 0
+LENS_Y = (None, 1500)    # the lens stays under the hook text (top worked out per video) and above the Reels UI
+LENS_X = (70, 1010)
+
+
+def hook_lens_layout(spec, ctx):
+    """Where the hook lens goes, worked out once (cached on the spec), or None.
+    The lens sits over the densest cluster of visible callout faces on frame 0 (when those parts are small on screen:
+    bolts, gaps, straps), so the claim's parts read at phone size without changing the model's framing. It follows
+    that face as the model turns; near an edge it slides inward and keeps a marker + connector on the real spot."""
+    if hasattr(spec, "_hook_lens_layout"): return spec._hook_lens_layout
+    L = None
+    on = spec.META.get("hook_lens", None)
+    hl = hook_hot(spec) if (LENS and on is not False) else None
+    if hl:
+        import numpy as np
+        cfg = _model(spec)[1]
+        cy, yaw = cfg.get("cy_hook", 1010), cfg["yaw"]
+        alpha, rgb = _model_layer(spec, cy, yaw, highlight=hl)
+        hot = alpha & (rgb[..., 0] > rgb[..., 2] + 25)
+        area = int(hot.sum())
+        if area and (on is True or area < LENS_AUTO_PX):
+            ys, xs = np.nonzero(hot)
+            rr = LENS_R / LENS_MAG                                  # the patch of the model the lens magnifies
+            faces = []
+            for pi, fi, (x, y) in _hot_faces(spec, _tag_cam(spec, cy, yaw)):
+                xi, yi = int(round(x)), int(round(y))
+                if not (0 <= xi < W and 0 <= yi < H and hot[yi, xi]): continue
+                n = int(((xs - x) ** 2 + (ys - y) ** 2 < rr * rr).sum())
+                faces.append((n, -abs(x - 540), pi, fi, x, y))
+            if faces:
+                n, _, pi, fi, x, y = max(faces)
+                size, gap = hook_type(ctx, spec)
+                ytop = HOOK_Y0 + (len(spec.META["hook"]) - 1) * gap + HOOK_SUB_GAP + 30
+                L = {"pi": pi, "fi": fi, "ytop": ytop, "area": area}
+    spec._hook_lens_layout = L
+    return L
+
+
+def _lens_anchor(spec, cy, yaw):
+    """(anchor on the model, lens centre) for the current hook camera, or None."""
+    L = hook_lens_layout(spec, None) if hasattr(spec, "_hook_lens_layout") else None
+    if not L: return None
+    from engine import three_d as td
+    cam = _tag_cam(spec, cy, yaw)
+    part = _model(spec)[0][L["pi"]]
+    vv = [cam.view(part.v[i]) for i in td.FACES[L["fi"]]]
+    ax, ay = cam.proj(tuple(sum(v[j] for v in vv) / 4 for j in range(3)))
+    cx = clamp(ax, LENS_X[0] + LENS_R, LENS_X[1] - LENS_R)
+    cyl = clamp(ay, L["ytop"] + LENS_R, LENS_Y[1] - LENS_R)
+    return (ax, ay), (cx, cyl)
+
+
+def lens_discs(spec, ctx, cy, yaws):
+    """Lens circles (cx, cy, r) for the hook tag's placement (the tag keeps clear of the lens)."""
+    if not hook_lens_layout(spec, ctx): return []
+    return [(*_lens_anchor(spec, cy, y)[1], LENS_R) for y in yaws]
+
+
+def draw_hook_lens(ctx, spec, cy, yaw, alpha=1.0, appear=None, hot_mix=1.0, hot_fill=HOT_FILL, pop=0.0):
+    """The hook lens: a round magnifier over the claim's small parts (see hook_lens_layout), drawn over the model
+    and under the hook tag. pop (0..1) gives the ring a brief pulse with the punchline."""
+    L = hook_lens_layout(spec, ctx)
+    if not L or alpha <= 0.01: return
+    from engine import three_d as td
+    model, cfg = _model(spec)
+    (ax, ay), (lx, ly) = _lens_anchor(spec, cy, yaw)
+    M, R = LENS_MAG, LENS_R
+    cam = td.Camera(cfg["target"], yaw, cfg.get("pitch", 18), cfg["dist"], cfg["scale"] * M,
+                    lx - M * (ax - 540), ly - M * (ay - cy))
+    ctx.push_group()
+    off = math.hypot(lx - ax, ly - ay)
+    if off > 6:                                    # the lens had to slide inward: mark the real spot and link it
+        r0 = R / M
+        ctx.set_source_rgba(*ORANGE, 0.9); ctx.set_line_width(2); ctx.set_dash([6, 5]); ctx.new_path()
+        ctx.arc(ax, ay, r0, 0, 2 * math.pi); ctx.stroke(); ctx.set_dash([])
+        ux, uy = (lx - ax) / off, (ly - ay) / off
+        if off > R + r0:
+            polyline(ctx, [(ax + ux * r0, ay + uy * r0), (lx - ux * R, ly - uy * R)], 1, ORANGE, 2, alpha=0.7)
+    ctx.new_path(); ctx.arc(lx, ly, R, 0, 2 * math.pi)
+    ctx.set_source_rgba(*BG, 0.97); ctx.fill_preserve()
+    ctx.save(); ctx.clip()
+    td.render(ctx, model, cam, appear=appear, highlight=hook_hot(spec), hot_mix=hot_mix, hot_fill=hot_fill,
+              clip=(lx - R - 2, ly - R - 2, lx + R + 2, ly + R + 2))
+    ctx.restore()
+    sc = 1 + 0.06 * clamp(pop)
+    ctx.new_path(); ctx.arc(lx, ly, R * sc + 3, 0, 2 * math.pi)
+    ctx.set_source_rgba(*BG, 0.9); ctx.set_line_width(7); ctx.stroke()
+    ctx.new_path(); ctx.arc(lx, ly, R * sc, 0, 2 * math.pi)
+    ctx.set_source_rgba(*ORANGE, 1); ctx.set_line_width(3.5); ctx.stroke()
+    a45 = math.radians(40)                          # zoom badge on the ring, lower right
+    bx, by = lx + R * sc * math.cos(a45), ly + R * sc * math.sin(a45)
+    dot(ctx, bx, by, 21, BG, 1); ctx.new_path(); ctx.arc(bx, by, 21, 0, 2 * math.pi)
+    ctx.set_source_rgba(*ORANGE, 1); ctx.set_line_width(2.5); ctx.stroke()
+    text(ctx, f"x{M:g}", bx, by + 7, 20, ORANGE, bold=True, anchor="c")
+    ctx.pop_group_to_source(); ctx.paint_with_alpha(clamp(alpha))
+
+
+def lens_rim(spec, cy, yaw, toward):
+    """Point on the lens ring facing `toward` (the hook tag's leader starts there when the lens is on), or None."""
+    if not getattr(spec, "_hook_lens_layout", None): return None
+    (ax, ay), (lx, ly) = _lens_anchor(spec, cy, yaw)
+    dx, dy = toward[0] - lx, toward[1] - ly
+    d = math.hypot(dx, dy) or 1
+    return lx + dx / d * (LENS_R + 4), ly + dy / d * (LENS_R + 4)
 
 
 def section_zoom(spec, tl, t):
@@ -1046,6 +1166,9 @@ def draw_frame(spec, tl, t):
             hl = hook_hot(spec)
             _draw3d(ctx, spec, cfg.get("cy_hook", 1010), yaw, alpha=a, appear=appear, highlight=hl,
                     hot_fill=hook_pop(spec, t) if hl else 0.0)
+            if hl:                                     # a magnifier over small callout parts (bolts, gaps)
+                draw_hook_lens(ctx, spec, cfg.get("cy_hook", 1010), yaw, alpha=a, appear=appear,
+                               hot_fill=hook_pop(spec, t), pop=(hook_pop(spec, t) - HOT_FILL) / HOT_POP)
             if hl:                                     # the claim's tag on the model (META["hook_tag"])
                 draw_hook_tag(ctx, spec, cfg.get("cy_hook", 1010), yaw, alpha=a, appear=appear,
                               pop=(hook_pop(spec, t) - HOT_FILL) / HOT_POP)
@@ -1131,7 +1254,8 @@ def draw_frame(spec, tl, t):
         hl = hook_hot(spec)                              # the hook's callout fades back in for the loop to frame 0
         hm = clamp((t - tl.end0 - 0.6) / max(tl.duration - tl.end0 - 0.9, 0.5)) if hl else 0.0
         _draw3d(ctx, spec, cy, yaw, highlight=hl, hot_mix=hm, hot_fill=HOT_FILL if hl else 0.0)  # same model, spot, angle
-        if hl:                                           # the hook tag fades back in for the loop to frame 0
+        if hl:                                           # the hook lens + tag fade back in for the loop to frame 0
+            draw_hook_lens(ctx, spec, cy, yaw, alpha=clamp((t - tl.duration + 1.4) / 0.6), hot_mix=hm)
             draw_hook_tag(ctx, spec, cy, yaw, alpha=clamp((t - tl.duration + 1.4) / 0.6))
         kt = clamp((t - tl.end0 - 0.2) / 0.4)
         text(ctx, "FOLLOW FOR MORE", W / 2, END_TEXT_Y + (1 - ease(kt)) * 24, 64, WHITE, alpha=kt, bold=True, anchor="c")

@@ -140,12 +140,13 @@ def _seg(pcol, acov, zb, A, B, dA, dB, color, pa, hw):
     asb *= (1.0 - saf); asb += saf
 
 
-def render(ctx, parts, cam, alpha=1.0, highlight=None, appear=None, ghost=None, hot_mix=1.0, hot_fill=0.0):
+def render(ctx, parts, cam, alpha=1.0, highlight=None, appear=None, ghost=None, hot_mix=1.0, hot_fill=0.0, clip=None):
     """Draw parts into a z-buffered layer, then composite onto ctx with `alpha`.
     appear(part) -> 0..1 controls build-up (drop-in + fade). highlight(part) -> True paints edges orange
     (hot_mix 0..1 blends them in from white; hot_fill > 0 also tints their faces orange, for the hook callout).
     ghost(part) -> True draws that part as faint blue edges only (no faces), hidden behind solid parts:
-    the "x-ray" look for parts that aren't built yet."""
+    the "x-ray" look for parts that aren't built yet. clip=(x0, y0, x1, y1) rasterises only that screen box
+    (the hook lens renders a magnified model and only needs the lens)."""
     # gather visible parts; composite far -> near so build-up fades blend correctly
     vis_parts = []
     for part in parts:
@@ -165,6 +166,9 @@ def render(ctx, parts, cam, alpha=1.0, highlight=None, appear=None, ghost=None, 
     ally = [y for _, _, _, sp, _ in vis_parts for x, y in sp]
     bx0 = max(0, int(math.floor(min(allx))) - 2); bx1 = min(W, int(math.ceil(max(allx))) + 2)
     by0 = max(0, int(math.floor(min(ally))) - 2); by1 = min(H, int(math.ceil(max(ally))) + 2)
+    if clip:
+        bx0, by0 = max(bx0, int(clip[0])), max(by0, int(clip[1]))
+        bx1, by1 = min(bx1, int(math.ceil(clip[2]))), min(by1, int(math.ceil(clip[3])))
     bw, bh = bx1 - bx0, by1 - by0
     if bw <= 0 or bh <= 0: return
     Hd, Wd = bh * SS, bw * SS

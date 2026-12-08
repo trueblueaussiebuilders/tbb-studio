@@ -204,6 +204,31 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-12-08: Hook lens: a x4 magnifier over small callout parts (engine `draw_hook_lens()`)
+- **What:** when the hook's callout parts (`hook_hot`) are small on frame 0 (under ~2600 orange px: bolts, straps,
+  gaps), a round lens (118px radius, orange ring, "x4" badge) sits over the densest cluster of them and shows the same
+  model at 4x: same camera, scale x4, re-centred so the cluster stays under the lens, rendered only inside the lens
+  (`three_d.render(..., clip=)`, so it costs nothing measurable: 031 hook frames 1.80s with vs 1.79s without). It
+  tracks the part as the model turns, pulses with the punchline, fades out with the hook and fades back in with the
+  hook tag at the end of the end card, so the loop to frame 0 stays seamless. The hook tag now keeps clear of the lens
+  (lens discs over the hook's turn are added to its placement mask) and its leader starts at the ring. If the cluster
+  is near an edge, the lens slides inward and keeps a dashed marker + connector on the real spot. Automatic;
+  `META["hook_lens"] = True/False` forces it, `LENS = False` turns it off engine-wide. tools/check.py knows the lens
+  (no "3D model is small" warning for it, its badge isn't "covered text").
+- **Why:** Backlog #4 and the phone review of 031 (posts 2026-12-09): the claim is "this beam hangs on a handful of
+  bolts", and on frame 0 the bolts were a few orange pixels at a beam end, so the tag pointed at nothing readable.
+  Measured over every spec with `hook_hot`: 031's bolts show 289 orange px; every other video is 6,000-70,000, so the
+  auto threshold turns it on only where the claim's parts can't be seen.
+- **Checked:** before/after frame 0 of 031 (before: bolts unreadable; after: three bolts on the fin plate read clearly
+  in the lens, tag below it, hook text clear). tools/check.py --queue clean (030, 031, 032; 031 also with the real
+  voice timings). Frame 0 + last end-card frame of all 32 specs build (only 031 gets the lens). Full local build of 030
+  (next to post, no lens): 60.7s, video 60.67s / audio 60.66s, -16.1 LUFS, true peak -1.8 dBFS. Full build of 031:
+  50.5s, audio and video 50.50s, -15.9 LUFS, true peak -1.8 dBFS; frames from the mp4 at 0 / 1.5 / 49.2 / 50.4s show
+  the lens on the hook and fading back in at the end for the loop.
+- **First video:** 031-steel-beam-joint (posts 2026-12-09), and any future video whose claim is about small parts.
+  No spec changes needed.
+- **Files:** engine/blueprint.py, engine/three_d.py, tools/check.py, README.md.
+
 ### 2026-12-08 (content): 032 suspended ceiling
 - Section across the main tees of an exposed-grid ceiling under a slab on steel beams: a laser on a tripod sweeps the
   ceiling line and a wall angle is fixed to the wall, services go in first (sprinkler pipe, cable tray, a duct), beam
@@ -868,9 +893,9 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 3. **Faster 3D rendering in the post build:** 015's render took ~9 min on the runner (2 cores); cache the static
    parts' layer between frames or render the 3D at a lower supersample when it's moving fast. Impact: reliability
    (posts land closer to 7:30pm, more headroom).
-4. **3D detail lens on the hook's callout parts:** small parts the claim is about (031's bolts, 029's board gaps)
-    are only a few pixels on the hook's model; a round "lens" over them at ~3x (the same z-buffer render, cropped)
-    would make the claim's parts readable on frame 0. Impact: medium (hook clarity on detail-sized claims).
+4. **Hook lens, phase 2:** put the lens on the cover too (031's cover shows the same unreadable bolts), and use the
+    same lens in the exploded-view callback when the callout parts are small. Impact: low-medium (grid and payoff
+    clarity for detail-sized claims; only 031 so far).
 5. **Comments lever (question caption judged 2026-12-06: no lift, 1 comment on 023-027).** Next options, both
    need Mathew's OK: an on-screen question on the end card (the content rule says the end card is only "Follow for
    more"), or Mathew pinning a first comment by hand (the API can't pin). Impact: comments.
@@ -921,6 +946,9 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 26. **Stray-path probe in tools/check.py:** flag any spec `ctx.arc()` / `ctx.line_to()` that starts from a
     leftover current point (text leaves one), the bug behind 008's wedge and 030's first-draft diagonal line.
     Impact: reliability; catches a whole class of drawing glitches automatically.
+28. **Reno momentum check:** 017 and 029 (both reno, both "you've seen this, here's why" claims) are the only two
+    breakouts since 014. If 035's reno post also starts well, try two reno-style home topics per rotation by giving
+    residential slots home-renovation angles (needs no schedule change). Impact: medium; judge on views once insights work.
 27. **Detail box, phase 2:** move the remaining hand-built insets of unposted videos onto `detail_open()` (030's
     "ALONG THE STREET" with `src=None`), and give the connectors a short draw-on instead of fading with the box.
     Impact: low (consistency).

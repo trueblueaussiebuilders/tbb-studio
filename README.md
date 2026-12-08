@@ -57,6 +57,10 @@ cover, and as the end card loops back; set it on every new video with a model.
 tag points at them on frame 0 of the hook (so the claim reads with the sound off) and fades back in at the end of the
 end card for the loop. The engine finds clear space for it automatically (off the structure, under the hook text,
 clear of the Reels UI); if there's none, the tag is skipped. Set it on every new video with `hook_hot`.
+Hook lens: when the callout parts are small on frame 0 (bolts, straps, gaps: under ~2600 orange px), a round x4
+magnifier sits over the densest cluster of them in the hook and as the end card loops back, the hook tag's leader
+starts at its ring, and the tag keeps clear of it. Automatic; `META["hook_lens"] = True` forces it on,
+`False` turns it off (`LENS = False` engine-wide).
 The 3D renderer fades parts with distance (far faces towards the background, far edges dimmer, near edges a touch
 brighter) so models read as 3D on a phone; the ground and the hook's callout parts are not faded
 (`FOG = False` in engine/three_d.py turns it off). Materials (`kind=`): timber, concrete, steel, ground, eps, brick,
