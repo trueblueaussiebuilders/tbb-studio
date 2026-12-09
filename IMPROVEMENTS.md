@@ -202,7 +202,58 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   suspended ceiling keeps the form (a thing everyone has looked up at + a claim about it: "these tiles aren't fixed
   at all").
 
+- 2026-12-09: still likes only (insights permission not enabled: the 12-08 run again got "(#10) Application does
+  not have permission"). 013 31, 014 31, 008 30, 017 29, 012 24, 004 23, 015 18, 029 timber deck 15, 003 10, 019 10,
+  024 10, 005 9, 026 9, 016 7, 009 6, 018 6, 027 6, 022 5, 011 4, 020 4, 006 3, 025 3, 028 3, 023 2, 030 kerb and
+  channel 2 after ~12.5 hours, 010 1, 001/002/007/021 0. Two patterns across several posts: (1) likes stop at day 1:
+  029 went 15 -> 15 from 12 hours to 1.5 days, and 018-028 all gained 0-4 after their first day, so the first
+  evening decides a post. (2) 030 went out at ~8:45pm (near the intended slot), had the same new visuals as 029 (detail
+  callout style, exploded callback) and still started at 2, so 029's breakout looks like the topic (a reno/home thing
+  people own, "you've seen this, here's why") rather than the visuals: home topics with a claim about the thing on
+  screen are now 017, 029 (breakouts) vs 023, 011, 006 (not). 033 plasterboard walls follows the 017/029 form on the
+  most familiar surface in any house ("these walls are mostly glued on").
+
 ## Changelog
+
+### 2026-12-09: Soft contact shadow under the 3D model (engine `three_d._contact_shadow()`)
+- **What:** every 3D model now casts a soft shadow onto its ground plate. Each part that sits on or above the ground
+  drops its footprint onto it (convex hull of its corners projected to ground level, leaning away from the light by
+  0.6 x the part's height, the same light that shades the faces), darkest where a part touches the ground and
+  lighter the higher it sits (half as dark at 2 m), so parts dropping in during the hook and the exploded view's
+  lifted layers cast fainter shadows that firm up as they land. Parts whose bottom is below the ground top (piles,
+  trench pipes, footings) cast none. The mask is drawn at 1/4 resolution with cairo and blurred up, so it's soft at
+  phone size and cheap. Automatic for every spec with a base part (hook, x-ray, result, exploded view, end card,
+  cover and the hook lens); `META["shadow"] = False` turns it off for one video, `SHADOW = False` in
+  engine/three_d.py engine-wide; `SHADOW_A` / `SHADOW_FALL` / `SHADOW_SLANT` tune it.
+- **Why:** Backlog #19 (depth cue, phase 2) and the phone review of 031/032: the models floated on a flat ground plate
+  with nothing tying them to it, so they read as wireframes, not built things. With the shadow, the portal frame's
+  roof (008) lays its purlin pattern on the slab, the deck (029) and the stair flights (025) sit over a shadow, and
+  033's wall corner gets a dark crease where it meets the floor: a more "rendered" look on every 3D shot without
+  changing the style.
+- **Checked:** before/after covers of 008, 015, 016, 022, 025, 029, 032, 033 (shadow visible and in the right place;
+  no dark patches over buried parts in 010, 012, 024). Frames 0 / 20 / 40.5 / 44 + cover of all 33 specs build.
+  tools/check.py --queue clean (031, 032, 033). Cost per 3D frame: +2% (015), +7% (032), +21% on the lightest model
+  (033, 0.37s -> 0.45s). Full local build of 031 (next to post): 50.5s, video 50.50s / audio 50.50s, -15.9 LUFS,
+  true peak -1.8 dBFS (same as before the change); frames from the mp4 at 0 / 1.5 / 47 / 49.5s show the shadow under
+  the hook, result and end-card model, with the hook lens unchanged.
+- **First video:** 031-steel-beam-joint (posts 2026-12-09) and every video after it. No spec changes needed.
+- **Files:** engine/three_d.py, engine/blueprint.py, README.md.
+
+### 2026-12-09 (content): 033 plasterboard walls
+- Elevation of a timber-framed wall in a room corner (ceiling joists cut above, slab below): a straightedge runs
+  across the studs and finds a bowed one (Detail A grows out of it: plan through the studs, the straightedge rocks on
+  the proud stud, a plane shaves it, FLAT), a backing nogging, a cable and a power point box, the ceiling sheet slides
+  in along the top with arrows showing the wall will hold its edge, daubs of stud adhesive pop onto the studs (none
+  on the sheet edges or ends), the top sheet rises hard up to the ceiling and presses on (Detail B: plan through one
+  stud, the daub squashes flat under the sheet), screws pop in around the edges and ends while the glued middle
+  lights up, the lower sheets go on with their end joint staggered, then tape and set coats, screw heads set and the
+  cornice slides along the top. Result: "MOSTLY GLUE." with every daub glowing through the sheets. Steps 1 and 5
+  framed by hand (the details span half the wall).
+- 3D: a room corner, the left wall fully sheeted (with set joint and cornice), the back wall part sheeted with the
+  rest bare so the glue daubs show on the studs (hook callout + tag "GLUE DAUBS"). Sheets are modelled 50 mm thick
+  (NTS): the renderer lets edges within ~40 mm behind a face show through, so thinner sheets showed the studs and
+  daubs through them.
+- Also removed the duplicated block of slugs in queue.txt (every slug was listed twice; next.py ignored it).
 
 ### 2026-12-08: Hook lens: a x4 magnifier over small callout parts (engine `draw_hook_lens()`)
 - **What:** when the hook's callout parts (`hook_hot`) are small on frame 0 (under ~2600 orange px: bolts, straps,
@@ -926,8 +977,8 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 18. **Title steps back during the hook:** draw the header title smaller (or as a tag) for the hook's ~3.5s, full size
     from step 1, so the claim has no competition at all. Try only if views data shows hook retention is weak.
     Impact: low-medium.
-19. **Depth cue, phase 2:** a soft contact shadow under the model on the ground plate, and per-pixel (not per-part)
-    fade for very long parts (022's deck, 024's trench). Impact: low-medium; more "rendered" look.
+19. **Depth cue, phase 3:** per-pixel (not per-part) fog for very long parts (022's deck, 024's trench); the contact
+    shadow shipped 2026-12-09. Impact: low.
 20. **Cover, phase 2:** the strip's small "HOW IT'S BUILT // STEP BY STEP" line is unreadable at grid size; replace it
     with a category tag (e.g. "STRUCTURAL") in bigger type so the grid shows the series mix. Impact: low-medium.
 21. **Hook tag, phase 2:** show the tag on the cover too (it reads at full size, maybe not at grid size), and let
@@ -952,6 +1003,13 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 28. **Reno momentum check:** 017 and 029 (both reno, both "you've seen this, here's why" claims) are the only two
     breakouts since 014. If 035's reno post also starts well, try two reno-style home topics per rotation by giving
     residential slots home-renovation angles (needs no schedule change). Impact: medium; judge on views once insights work.
+
+29. **Shadow, phase 2:** let parts that land on a slab or deck (not only the ground plate) catch shadows too, e.g.
+    029's joists on its bearers, 032's tiles on the floor under the grid. Impact: low-medium; more depth inside models.
+30. **Day-one push:** likes stop after the first evening (029 15 -> 15 on day 2; 018-028 +0-4), so whatever happens in
+    the first hours decides a post. Options: Mathew shares each Reel to the account's Story at post time (one tap), or
+    post.yml also publishes the cover as a Story (the Graph API supports Stories for business accounts; needs
+    Mathew's OK as it changes what gets posted). Impact: medium.
 
 ## Tried and dropped
 

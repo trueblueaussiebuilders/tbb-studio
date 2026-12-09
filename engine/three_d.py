@@ -61,6 +61,13 @@ class Camera:
         y, z = y * self.cp - z * self.sp, y * self.sp + z * self.cp              # pitch about X
         return x, y, self.dist - z                                             # camera looks down -z
 
+    def world_dir(self, d):
+        """A view-space direction (x right, y up, depth away) as a world-space direction (undoes pitch, then yaw)."""
+        x, y, z = d[0], d[1], -d[2]
+        y, z = y * self.cp + z * self.sp, -y * self.sp + z * self.cp
+        x, z = x * self.cy_ - z * self.sy, x * self.sy + z * self.cy_
+        return x, y, z
+
     def proj(self, v):
         k = self.f / max(v[2], 1e-3) * self.scale
         return self.cx + v[0] * k, self.cy - v[1] * k
@@ -81,6 +88,12 @@ FILL = {"timber": 0.10, "concrete": 0.05, "steel": 0.16, "ground": 0.03, "eps": 
 FOG = True                           # depth cue on (see render)
 FOG_FACE = 0.5                       # faces at the far end of the model move 50% towards the background
 FOG_EDGE = (1.15, 0.4)               # edge brightness x1.15 at the near end of the model, x0.4 at the far end
+
+SHADOW = True                        # soft contact shadow under the model on the ground plate (see _contact_shadow)
+SHADOW_A = 0.55                      # darkest the ground gets right under a part that sits on it
+SHADOW_FALL = 2000.0                 # mm: a part this far above the ground casts a shadow half as dark (and so on)
+SHADOW_SLANT = 0.6                   # the shadow leans away from the light (LIGHT_V) by this x the part's height
+SHADOW_DOWN = 4                      # the shadow mask is drawn at 1/4 of the layer's resolution and blurred up (soft)
 
 SS = 2                               # supersample factor for the 3D layer (anti-aliasing)
 _TRIS = [(0, 1, 2), (0, 2, 3)]       # split each quad face into two triangles
@@ -140,13 +153,94 @@ def _seg(pcol, acov, zb, A, B, dA, dB, color, pa, hw):
     asb *= (1.0 - saf); asb += saf
 
 
-def render(ctx, parts, cam, alpha=1.0, highlight=None, appear=None, ghost=None, hot_mix=1.0, hot_fill=0.0, clip=None):
+def _hull(pts):
+    """Convex hull (monotone chain) of 2D points, counter-clockwise."""
+    pts = sorted(set(pts))
+    if len(pts) <= 2: return pts
+    def cross(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, hi = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0: lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(hi) >= 2 and cross(hi[-2], hi[-1], p) <= 0: hi.pop()
+        hi.append(p)
+    return lo[:-1] + hi[:-1]
+
+
+def _blur(a, n=2):
+    """Separable 3-tap box blur, n passes (edges clamped)."""
+    for _ in range(n):
+        p = np.pad(a, 1, mode="edge")
+        a = (p[:-2, 1:-1] + p[1:-1, 1:-1] + p[2:, 1:-1]) / 3.0
+        p = np.pad(a, 1, mode="edge")
+        a = (p[1:-1, :-2] + p[1:-1, 1:-1] + p[1:-1, 2:]) / 3.0
+    return a
+
+
+def _upsample(a, Hd, Wd, f):
+    """Bilinear upsample of a coarse grid (cell size f, cell centres at (i + 0.5) * f) to Hd x Wd."""
+    ys = (np.arange(Hd) + 0.5) / f - 0.5; xs = (np.arange(Wd) + 0.5) / f - 0.5
+    y0 = np.clip(np.floor(ys).astype(int), 0, a.shape[0] - 1); y1 = np.clip(y0 + 1, 0, a.shape[0] - 1)
+    x0 = np.clip(np.floor(xs).astype(int), 0, a.shape[1] - 1); x1 = np.clip(x0 + 1, 0, a.shape[1] - 1)
+    wy = np.clip(ys - np.floor(ys), 0, 1)[:, None].astype(np.float32)
+    wx = np.clip(xs - np.floor(xs), 0, 1)[None, :].astype(np.float32)
+    top = a[y0][:, x0] * (1 - wx) + a[y0][:, x1] * wx
+    bot = a[y1][:, x0] * (1 - wx) + a[y1][:, x1] * wx
+    return top * (1 - wy) + bot * wy
+
+
+def _contact_shadow(parts_drawn, base_parts, cam, bx0, by0, Hd, Wd):
+    """Soft shadow mask (0..1, layer resolution) of the model's parts on the ground plate.
+
+    Each part that sits on (or above) the top of the ground drops its footprint onto it: the convex hull of its corners
+    projected to ground level, leaning a little away from the light (SHADOW_SLANT x their height), darkest when the part touches the ground and fading as it rises
+    (SHADOW_FALL), so dropping-in parts and the exploded view's lifted layers cast lighter shadows. Parts whose bottom
+    is below the ground top (piles, pipes in a trench, footings) cast none. The mask is drawn coarse and blurred, so
+    the shadow is soft at phone size without the cost of a full-resolution blur."""
+    gy = max(p[1] for b in base_parts for p in b.v)
+    lx, ly, lz = cam.world_dir(LIGHT_V)                # towards the light; the shadow leans the other way
+    hs = math.hypot(lx, lz) or 1.0
+    sx, sz = -lx / hs * SHADOW_SLANT, -lz / hs * SHADOW_SLANT
+    f = SHADOW_DOWN
+    h, w = Hd // f + 2, Wd // f + 2
+    surf = cairo.ImageSurface(cairo.FORMAT_A8, w, h)
+    c = cairo.Context(surf)
+    c.scale(SS / f, SS / f); c.translate(-bx0, -by0)
+    any_ = False
+    for part, drop, a in parts_drawn:
+        bottom = min(p[1] for p in part.v) + drop
+        if bottom < gy - 30: continue
+        k = SHADOW_A * a / (1.0 + max(0.0, bottom - gy) / SHADOW_FALL)
+        if k < 0.02: continue
+        pts = []
+        for p in part.v:
+            hgt = max(0.0, p[1] + drop - gy)
+            v = cam.view((p[0] + sx * hgt, gy, p[2] + sz * hgt))
+            if v[2] <= 1: break
+            pts.append(cam.proj(v))
+        else:
+            hull = _hull(pts)
+            if len(hull) < 3: continue
+            c.new_path(); c.move_to(*hull[0])
+            for q in hull[1:]: c.line_to(*q)
+            c.close_path(); c.set_source_rgba(0, 0, 0, k); c.fill(); any_ = True
+    if not any_: return None
+    surf.flush()
+    st = surf.get_stride()
+    m = np.frombuffer(surf.get_data(), np.uint8).reshape(h, st)[:, :w].astype(np.float32) / 255.0
+    return _upsample(_blur(m, 2), Hd, Wd, f / 1.0)
+
+
+def render(ctx, parts, cam, alpha=1.0, highlight=None, appear=None, ghost=None, hot_mix=1.0, hot_fill=0.0, clip=None,
+           shadow=True):
     """Draw parts into a z-buffered layer, then composite onto ctx with `alpha`.
     appear(part) -> 0..1 controls build-up (drop-in + fade). highlight(part) -> True paints edges orange
     (hot_mix 0..1 blends them in from white; hot_fill > 0 also tints their faces orange, for the hook callout).
     ghost(part) -> True draws that part as faint blue edges only (no faces), hidden behind solid parts:
     the "x-ray" look for parts that aren't built yet. clip=(x0, y0, x1, y1) rasterises only that screen box
-    (the hook lens renders a magnified model and only needs the lens)."""
+    (the hook lens renders a magnified model and only needs the lens). shadow: soft contact shadow of the parts on
+    the ground plate (needs a base part; SHADOW = False turns it off engine-wide)."""
     # gather visible parts; composite far -> near so build-up fades blend correctly
     vis_parts = []
     for part in parts:
@@ -157,9 +251,11 @@ def render(ctx, parts, cam, alpha=1.0, highlight=None, appear=None, ghost=None, 
         if min(v[2] for v in vv) <= 1: continue
         sp = [cam.proj(v) for v in vv]                               # screen coords (1x)
         cz = sum(v[2] for v in vv) / 8
-        vis_parts.append((cz, part, vv, sp, clamp(a)))
+        vis_parts.append((cz, part, vv, sp, clamp(a), drop))
     if not vis_parts: return
     vis_parts.sort(key=lambda p: (not p[1].base, -p[0]))             # ground first, then far to near
+    casters = [(p[1], p[5], p[4]) for p in vis_parts if not p[1].base and not (ghost and ghost(p[1]))]
+    vis_parts = [p[:5] for p in vis_parts]
 
     # only rasterise the model's screen bounding box (the layer is mostly empty otherwise)
     allx = [x for _, _, _, sp, _ in vis_parts for x, y in sp]
@@ -187,7 +283,14 @@ def render(ctx, parts, cam, alpha=1.0, highlight=None, appear=None, ghost=None, 
 
     ghosts = [g for g in vis_parts if ghost and ghost(g[1])]
     vis_parts = [g for g in vis_parts if not (ghost and ghost(g[1]))]
+    bases = [g[1] for g in vis_parts if g[1].base]
+    shade_pending = bool(SHADOW and shadow and bases and casters)
     for cz, part, vv, sp, a in vis_parts:
+        if shade_pending and not part.base:           # ground drawn: darken it under the parts, then draw them
+            shade_pending = False
+            sm = _contact_shadow(casters, bases, cam, bx0, by0, Hd, Wd)
+            if sm is not None:
+                pcol *= (1.0 - sm)[..., None]
         cv = tuple(sum(v[j] for v in vv) / 8 for j in range(3))
         for f in FACES:
             vf = [vv[i] for i in f]

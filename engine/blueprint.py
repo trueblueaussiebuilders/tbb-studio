@@ -370,7 +370,7 @@ def _draw3d(ctx, spec, cy, yaw, alpha=1.0, appear=None, pitch=None, scale_mul=1.
     cam = td.Camera(cfg["target"], yaw, cfg.get("pitch", 18) if pitch is None else pitch, cfg["dist"],
                     cfg["scale"] * scale_mul, 540, cy)
     td.render(ctx, parts, cam, alpha=alpha, appear=appear, highlight=highlight, ghost=ghost, hot_mix=hot_mix,
-              hot_fill=hot_fill)
+              hot_fill=hot_fill, shadow=spec.META.get("shadow", True))
 
 
 # ---------------------------------------------------------------- hook callout on the 3D model
@@ -655,7 +655,7 @@ def draw_hook_lens(ctx, spec, cy, yaw, alpha=1.0, appear=None, hot_mix=1.0, hot_
     ctx.set_source_rgba(*BG, 0.97); ctx.fill_preserve()
     ctx.save(); ctx.clip()
     td.render(ctx, model, cam, appear=appear, highlight=hook_hot(spec), hot_mix=hot_mix, hot_fill=hot_fill,
-              clip=(lx - R - 2, ly - R - 2, lx + R + 2, ly + R + 2))
+              shadow=spec.META.get("shadow", True), clip=(lx - R - 2, ly - R - 2, lx + R + 2, ly + R + 2))
     ctx.restore()
     sc = 1 + 0.06 * clamp(pop)
     ctx.new_path(); ctx.arc(lx, ly, R * sc + 3, 0, 2 * math.pi)

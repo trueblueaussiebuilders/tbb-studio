@@ -63,7 +63,10 @@ starts at its ring, and the tag keeps clear of it. Automatic; `META["hook_lens"]
 `False` turns it off (`LENS = False` engine-wide).
 The 3D renderer fades parts with distance (far faces towards the background, far edges dimmer, near edges a touch
 brighter) so models read as 3D on a phone; the ground and the hook's callout parts are not faded
-(`FOG = False` in engine/three_d.py turns it off). Materials (`kind=`): timber, concrete, steel, ground, eps, brick,
+(`FOG = False` in engine/three_d.py turns it off).
+Every model casts a soft contact shadow on its ground plate (parts on or above the ground; buried parts cast none;
+lifted and dropping-in parts cast fainter ones). `META["shadow"] = False` turns it off for one video, `SHADOW = False`
+in engine/three_d.py engine-wide. Materials (`kind=`): timber, concrete, steel, ground, eps, brick,
 glass, precast, membrane, board, sand, pipe.
 `META["question"]`: one short, easy-to-answer question; the caption opens with it (Reels show only the first caption
 line over the video) to invite comments; `META["question_at"] = "second"` puts it after the first line instead.
