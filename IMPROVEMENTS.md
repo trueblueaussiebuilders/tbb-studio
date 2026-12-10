@@ -213,7 +213,39 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   screen are now 017, 029 (breakouts) vs 023, 011, 006 (not). 033 plasterboard walls follows the 017/029 form on the
   most familiar surface in any house ("these walls are mostly glued on").
 
+- 2026-12-10: still likes only (insights permission not enabled: the 12-09 run again returned no reach or watch time).
+  013 31, 014 31, 008 30, 017 29, 012 24, 004 23, 015 18, 029 timber deck 15, 003 10, 019 10, 024 10, 005 9, 026 9,
+  016 7, 009 6, 018 6, 027 6, 022 5, 031 steel beam joint 5 after ~12 hours, 011 4, 020 4, 030 kerb and channel 4
+  (1.5 days), 006 3, 025 3, 028 3, 023 2, 010 1, 001/002/007/021 0. 031 (the first video with the hook lens and the
+  contact shadow) started at the low end like 018-028, and went out late again (~9:25pm: the 12-09 run started 1h46
+  late). Structural has now started slowly three times running (019, 025, 031) after 008/013 led the channel, so the
+  "skeleton reveal" alone isn't carrying structural posts any more; the only breakouts since 014 are still the two
+  home-renovation "you've seen this, here's why" posts (017, 029). 034 wire rope barrier tries the remaining untested
+  angle for infrastructure (4 of 4 at the bottom): a safety claim about a thing every highway driver has seen
+  ("these thin steel ropes catch cars").
+
 ## Changelog
+
+### 2026-12-10: The payoff gets time to land (engine `result_plan()`: exploded view >= 2s where the result allows)
+- **What:** the result's 3D shot is now laid out on a time budget. The exploded view (every layer apart, the hook's
+  parts glowing orange again with the hook tag on a leader) used to get whatever was left after a fixed 45% of 2D
+  and a 1.3s-minimum build replay; with real voice timings that was often under a second (032: 0.97s window, the
+  tag fully readable for 0.41s). Now, when the exploded view would get less than `EXPLODE_WANT` (2.0s), the replay
+  shortens first (down to 1.0s), then the 3D shot starts earlier (but never before 1.5s into the result, so the 2D
+  result line is read first). The explode shape also holds longer: out over 30% / back over 35% of its window (was
+  35% / 45%, a 20% hold). Long results are laid out exactly as before (only the hold is longer). The sound effects
+  (replay ticks, explode whoosh/thump) follow the new windows automatically. Constants `RESULT_3D_AT`,
+  `EXPLODE_WANT`, `REPLAY_TIGHT`, `RESULT_2D_MIN`, `EXPLODE_OUT`/`EXPLODE_BACK` in engine/blueprint.py.
+- **Why:** Backlog #23 and the phone review of 032/033: on a 4.8s result the model came apart and settled back in a
+  blink, so the callback that ties the ending to the hook's claim (the moment that makes a viewer rewatch or share)
+  never read. Measured on 032 with the real voice: model apart (>= 50%) 0.59s -> 1.30s, callback tag fully
+  readable 0.41s -> 1.02s; window 0.97s -> 1.92s.
+- **Checked:** before/after frames of 032 across the result with the real voice timings (before: the tag shows on
+  one sample at 43.7s; after: exploded with orange tiles + "LAY-IN TILES" tag at 42.8, 43.3 and 43.7s; the 2D
+  "JUST SITTING THERE." still fully on from ~40.6s to 41.0s before the 3D fades in). Plans for D = 4.0 / 4.77 / 5.5 /
+  6.5 / 8.0s: explode 0.55 -> 1.15, 0.97 -> 1.92, 1.36 -> 2.00, 1.66 -> 2.00, 2.25 -> 2.25s.
+- **First video:** 032-suspended-ceiling (posts 2026-12-10) and every video after it. No spec changes needed.
+- **Files:** engine/blueprint.py, README.md.
 
 ### 2026-12-10 (content): 034 wire rope barrier
 - Elevation along a median wire rope barrier (infrastructure, the weakest category, so a familiar highway thing with
@@ -1001,9 +1033,10 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 22. **Peak check on the finished file:** have engine/build.py decode the final mp4 and print (or fail on) any peak
     over -1 dBFS, so an encoder overshoot like 025's is caught on every post, not only in a manual full build.
     Impact: reliability (no clipped first word).
-23. **Exploded view, phase 3:** with the real voice timings the callback tag shows for under a second (028: 0.94s).
-    When the result leaves time, hold the exploded view longer (e.g. hold 30% of the window instead of 20%) or let
-    the explode start earlier by shortening the replay. Impact: low-medium; the payoff reads more easily.
+23. **Very short results (under ~4.2s of voice):** even with the result budget (shipped 2026-12-10) the exploded view
+    gets under 1.5s there (4.0s -> 1.15s). Option: when the explode would be under 1.5s, add up to 0.6s of held
+    picture after the result line (music only), or write result lines of 12+ words. Impact: low; check how many
+    specs it affects first.
 24. **Ghost, phase 2:** a faint pulse on the ghost of the part the *next* step builds, in the last second of each
     step (a visual "coming up next"). Try only if the ghost itself doesn't hurt clarity. Impact: low-medium.
 25. **Post-day health check:** a small step at the end of post.yml (or the insights run) that confirms yesterday's
@@ -1025,6 +1058,10 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     the first hours decides a post. Options: Mathew shares each Reel to the account's Story at post time (one tap), or
     post.yml also publishes the cover as a Story (the Graph API supports Stories for business accounts; needs
     Mathew's OK as it changes what gets posted). Impact: medium.
+31. **Result line on the 3D shot:** on short results the 3D shot now starts at 1.5s, so the spec's 2D result line
+    ("JUST SITTING THERE.", "MOSTLY GLUE.") is fully on for under a second. Let the engine carry the line onto the
+    3D shot (e.g. `META["result_line"]`, under the "3D // START TO FINISH" label) so the payoff words and the
+    exploded callback land together. Impact: low-medium.
 
 ## Tried and dropped
 

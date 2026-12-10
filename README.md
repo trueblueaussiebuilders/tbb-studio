@@ -42,6 +42,9 @@ turn that off per video with `META["replay"] = False`. Then the exploded view: e
 orders higher, so each hidden layer shows), holds, and settles back just before the end card (the camera pulls back
 if the lifted model would cross the label or the progress ticks). It needs 3+ build orders; give parts that belong
 together the same order. `META["explode"] = False` turns it off for one video (`EXPLODE = False` engine-wide).
+The result is laid out on a time budget (`result_plan()`): when the exploded view would get under 2s, the replay
+shortens (to 1s) and the 3D shot starts earlier (never before 1.5s into the result), so keep the 2D result line's
+animation done by about 1.1s into the result.
 While the model is apart, the hook's callout parts (`hook_hot`) glow orange again and the `hook_tag` comes back on a
 leader to them (placed automatically on clear space), so the payoff points back at the claim;
 `META["explode_hot"] = False` turns that off for one video (`EXPLODE_HOT = False` engine-wide).

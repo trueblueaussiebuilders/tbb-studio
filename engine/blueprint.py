@@ -919,11 +919,12 @@ def replay_window(spec, tl):
     """Build replay in the result: the 3D model rebuilds from the ground up in build order (a quick timelapse
     recap of every step), then keeps orbiting finished. Opt out per spec with META["replay"] = False.
     Returns (t0, t1) or None."""
-    if not spec.META.get("replay", True) or not _model(spec): return None
-    dur = tl.end0 - tl.res0
-    t0 = tl.res0 + 0.45 * dur + 0.15            # just after the 3D shot starts fading in
-    share, lo, hi = REPLAY_SHORT if explode_on(spec) else (0.3, 1.4, 2.2)   # shorter when the exploded view follows
-    return t0, t0 + clamp(share * dur, lo, hi)
+    return result_plan(spec, tl)["replay"]
+
+
+def result_3d_at(spec, tl):
+    """Seconds into the result when the 3D shot starts fading in (over 0.7s) over the 2D drawing."""
+    return result_plan(spec, tl)["at"]
 
 
 # ---------------------------------------------------------------- exploded view (end of the result's 3D shot)
@@ -933,6 +934,48 @@ EXPLODE_MIN = 0.9        # s: skip the exploded view if the result leaves less t
 EXPLODE_TOP = 418        # the exploded model stays under the "3D // START TO FINISH" label ...
 EXPLODE_BOTTOM = 1226    # ... and above the progress ticks (the camera pulls back if it would cross either)
 REPLAY_SHORT = (0.24, 1.3, 1.8)   # build replay length when the exploded view follows: share of the result, min, max s
+RESULT_3D_AT = 0.45      # the result's 3D shot fades in this share of the way into the result ...
+EXPLODE_WANT = 2.0       # s: ... unless the exploded view would get less than this. Then the replay shortens (down to
+REPLAY_TIGHT = 1.0       # this many s) and the 3D shot starts earlier (but never before RESULT_2D_MIN s, so the 2D
+RESULT_2D_MIN = 1.5      # result line is read first) until the exploded view has EXPLODE_WANT s, or as near as fits.
+EXPLODE_OUT, EXPLODE_BACK = 0.30, 0.35   # share of the exploded window spent lifting apart / settling (the rest holds)
+
+
+def result_plan(spec, tl):
+    """Timing of the result's 3D shot: {"at": s into the result the 3D fades in, "replay": (t0, t1) or None,
+    "explode": (t0, t1) or None}. Short results used to leave the exploded view (and its callback tag) under a
+    second (032: 0.97s); this budget gives it EXPLODE_WANT s where the result allows, taking the time from the build
+    replay first, then from the 2D part of the result. Long results are laid out exactly as before."""
+    key = (tl.res0, tl.end0)
+    c = getattr(spec, "_result_plan_cache", None)
+    if c and c[0] == key and c[1] is _model(spec): return c[2]
+    D = tl.end0 - tl.res0
+    at = RESULT_3D_AT * D
+    replay = spec.META.get("replay", True) and _model(spec) is not None
+    ex = explode_on(spec)
+    if replay:
+        share, lo, hi = REPLAY_SHORT if ex else (0.3, 1.4, 2.2)   # shorter when the exploded view follows
+        R = clamp(share * D, lo, hi)
+    else:
+        R = 0.0
+
+    def ex_len(at, R):      # replay starts 0.15s after the 3D fades in; the explode 0.15s after the replay; ends 0.05s early
+        return D - 0.05 - ((at + 0.15 + R if replay else at + 0.7) + 0.15)
+    if ex and ex_len(at, R) < EXPLODE_WANT:
+        short = EXPLODE_WANT - ex_len(at, R)
+        if replay and R > REPLAY_TIGHT:
+            cut = min(short, R - REPLAY_TIGHT); R -= cut; short -= cut
+        if short > 0 and at > RESULT_2D_MIN:
+            at -= min(short, at - RESULT_2D_MIN)
+    rw = (tl.res0 + at + 0.15, tl.res0 + at + 0.15 + R) if replay else None
+    ew = None
+    if ex:
+        t0 = (rw[1] if rw else tl.res0 + at + 0.7) + 0.15
+        t1 = tl.end0 - 0.05
+        ew = (t0, t1) if t1 - t0 >= EXPLODE_MIN else None
+    plan = {"at": at, "replay": rw, "explode": ew}
+    spec._result_plan_cache = (key, _model(spec), plan)
+    return plan
 
 
 def explode_on(spec):
@@ -944,19 +987,16 @@ def explode_window(spec, tl):
     """(t0, t1) of the exploded view: after the build replay, the finished model's build orders lift apart
     (each order higher than the one before), hold, and settle back before the end card, so every hidden layer
     shows at once. None if off or there's no time for it."""
-    if not explode_on(spec): return None
-    w = replay_window(spec, tl)
-    t0 = (w[1] if w else tl.res0 + 0.45 * (tl.end0 - tl.res0) + 0.7) + 0.15
-    t1 = tl.end0 - 0.05
-    return (t0, t1) if t1 - t0 >= EXPLODE_MIN else None
+    return result_plan(spec, tl)["explode"]
 
 
 def explode_amount(spec, tl, t):
-    """0..1: out over the first 35% of the window, hold, back together over the last 45%."""
+    """0..1: out over the first 30% of the window, hold, back together over the last 35% (was 35% / 45%, which left
+    the hold, the only moment the callback tag is fully readable, at 20%)."""
     w = explode_window(spec, tl)
     if not w or not (w[0] <= t < w[1]): return 0.0
     L = w[1] - w[0]
-    return min(ease((t - w[0]) / (0.35 * L)), ease((w[1] - t) / (0.45 * L)))
+    return min(ease((t - w[0]) / (EXPLODE_OUT * L)), ease((w[1] - t) / (EXPLODE_BACK * L)))
 
 
 def _explode_lifts(spec):
@@ -1177,8 +1217,7 @@ def draw_frame(spec, tl, t):
     kx, xw = _xray_amount(spec, tl, t)
     kr = 0.0                                   # the 3D result shot (fades in ~45% into the result)
     if m3 and t >= tl.res0:
-        dur = tl.end0 - tl.res0
-        kr = ease((t - tl.res0 - 0.45 * dur) / 0.7)
+        kr = ease((t - tl.res0 - result_3d_at(spec, tl)) / 0.7)
     text(ctx, M.get("section_label", "SECTION A-A  (NTS)"), 90, 385, 24, WHITE,
          alpha=0.7 * clamp((t - tl.s(1)) / 0.4) * clamp(1 - 2 * max(kx, kr)), bold=True, spacing=2)
     k3 = max(kr, kx)
