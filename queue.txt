@@ -33,3 +33,4 @@
 031-steel-beam-joint
 032-suspended-ceiling
 033-plasterboard-walls
+034-wire-rope-barrier

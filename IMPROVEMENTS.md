@@ -215,6 +215,21 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-12-10 (content): 034 wire rope barrier
+- Elevation along a median wire rope barrier (infrastructure, the weakest category, so a familiar highway thing with
+  a safety claim about the thing on screen, as Backlog #7 suggested): set-out pegs and a string line (a PLAN inset in
+  the top band shows both carriageways, the barrier line and the clear room behind it), footings augered and
+  concreted with a socket cast in, the end anchor block (cage, concrete, bracket, "TAKES THE PULL" arrow), posts drop
+  into the sockets ("NOT BOLTED"), four ropes run out slack from the anchor up the ramp and along the posts, turnbuckles
+  spin while the ropes straighten (thermometer: "SET FOR TEMP."), a tension gauge clamps on and reflectors pop onto
+  the posts. Step 8: a plan inset shows a car running in, the ropes bowing into the clear room and posts going down
+  ("ROPES STRETCH / CAR HELD") while two posts fold over in the elevation and the ropes dip and glow; the bent posts
+  then fade and new ones slide into the sockets before the result ("THEY CATCH CARS.", ropes glowing).
+- 3D: a run of barrier in a grassed median between two carriageway strips, anchor block and ramp at the near end,
+  footings, posts, four ropes (60 mm, NTS), turnbuckles and reflectors, plus a car on the near carriageway for scale.
+  Hook starts finished (`hook_start` 1.0, the claim is the ropes), callout + tag "WIRE ROPES". yaw 65 looks along the
+  run so the whole length fits the width (yaw 30 ran off both edges).
+
 ### 2026-12-09: Soft contact shadow under the 3D model (engine `three_d._contact_shadow()`)
 - **What:** every 3D model now casts a soft shadow onto its ground plate. Each part that sits on or above the ground
   drops its footprint onto it (convex hull of its corners projected to ground level, leaning away from the light by
