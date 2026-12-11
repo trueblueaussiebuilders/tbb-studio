@@ -27,6 +27,7 @@ META = {
         ("LOWER SHEETS", "The lower sheets go on the same way, with the joints staggered."),
         ("SET + CORNICE", "Joints are taped and set in coats. Cornice is glued on top."),
     ],
+    "result_line": "MOSTLY GLUE.",            # carried onto the 3D shot in the result panel
     "result": "A few screws around the edges. The glue does most of the holding.",
 }
 

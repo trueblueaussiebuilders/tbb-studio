@@ -224,7 +224,54 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   angle for infrastructure (4 of 4 at the bottom): a safety claim about a thing every highway driver has seen
   ("these thin steel ropes catch cars").
 
+- 2026-12-11: still likes only (insights permission not enabled: the 12-10 run again got "(#10) Application does
+  not have permission"). 013 31, 014 31, 008 30, 017 29, 012 24, 004 23, 032 suspended ceiling 22 after ~12 hours,
+  015 18, 029 timber deck 15, 031 steel beam joint 15 (1.5 days), 003 10, 019 10, 024 10, 005 9, 026 9, 016 7, 009 6,
+  018 6, 027 6, 022 5, 011 4, 020 4, 030 kerb and channel 4, 006 3, 025 3, 028 3, 023 2, 010 1, 001/002/007/021 0.
+  Two changes to earlier calls: (1) 032 is the best first half-day since 017 even though it went out ~9:20pm (the
+  12-10 run started 1h52 late), so post time looks weaker as an explanation than it did on 12-05. (2) 031 went 5 -> 15
+  on day 2, the first post to triple after its first evening, so "likes stop at day 1" (12-09) doesn't hold for every
+  post. The breakouts since 014 are now 017 shower, 029 deck, 032 ceiling tiles: all a surface everyone has seen at home
+  or at work, with a claim about the thing on screen; commercial can do it too when the thing is that familiar.
+  035 kitchen reno follows the form on the most-used room in a house ("the stone top is made after the cabinets").
+
 ## Changelog
+
+### 2026-12-11: The result line stays up through the 3D payoff (engine `result_line_swap()`, `META["result_line"]`)
+- **What:** new optional spec field `META["result_line"]` (the 2D result punchline, e.g. "MADE TO FIT."). As the
+  result's 3D shot fades in, the result panel's title "THE RESULT" moves up and fades out, then the line rises into
+  the same slot in orange (54px, shrinks only if over 880px wide), so the two never overlap. When the exploded view
+  lifts apart the line pops once (up to 1.08x over 0.5s), on the same beat as the orange callback and hook tag. It
+  stays up until the end card. Videos without a 3D model swap it in 1.5s into the result. Specs without the field are
+  unchanged; `RESULT_LINE = False` turns it off engine-wide. Constants `RESULT_LINE_*` in engine/blueprint.py.
+- **Why:** Backlog #31 and the phone review of 033/034/035: on short results the 3D shot starts 1.5s in, so the
+  payoff words drawn in the 2D ("MOSTLY GLUE.", "THEY CATCH CARS.", "MADE TO FIT.") were fully readable for under a
+  second and then gone; the 3D shot carried a generic "THE RESULT" while the model came apart. Now the words that
+  answer the hook sit under the exploded callback for the whole 3D shot (033 with the real voice: ~0.5s -> ~2.6s).
+- **Checked:** before/after frames of 035 (real voice timings) at 46.2 / 47.0 / 47.6 / 49.0s: before "THE RESULT",
+  after "MADE TO FIT." in orange under the replay and the exploded view with the "STONE BENCHTOP" tag; 033 hand-over
+  frames at 41.9-43.0s (first draft cross-faded the two titles over each other for ~0.3s, changed to out-then-in).
+  tools/check.py --queue clean (033, 034, 035), also with the real timings for 033 and 035. Frames 3 / 15 / 27 / 35 /
+  40.5 of all 35 specs build. Full local build of 033 (posts tonight): video 47.67s / audio 47.66s, -16.2 LUFS, true
+  peak -1.8 dBFS (unchanged); frame at 42.4s from the mp4 shows "MOSTLY GLUE." under the 3D replay.
+- **First video:** 033-plasterboard-walls (posts 2026-12-11), then 034 and 035 (`result_line` added to all three).
+- **Files:** engine/blueprint.py, videos/033-plasterboard-walls/spec.py, videos/034-wire-rope-barrier/spec.py,
+  videos/035-kitchen-reno/spec.py, README.md.
+
+### 2026-12-11 (content): 035 kitchen reno
+- Elevation of a kitchen wall through a renovation, in trade order: the old kitchen slides out and the old lining
+  comes off (water capped), plumber and electrician rough in (water + waste to the sink, cables to two power points,
+  the rangehood and the cooktop), backing noggings for the wall cabinets and new plasterboard, base cabinets rise in on
+  legs and a level sits on top, wall cabinets come down and are screwed to the backing, then Detail A (grows out of the
+  cabinet top): a plan of the benchtop where the template traces the slightly bowed wall and the sink and cooktop
+  cut-outs ("MEASURED ON SITE"). The stone top drops on, the splashback tiles go up from the stone ("SITS ON THE
+  STONE"), then fit-off: sink, tap, cooktop, rangehood. Result: "MADE TO FIT." with the stone glowing.
+- 3D: a kitchen wall in a room corner: frame, backing and pipes (seen in the replay / x-ray), lining, base cabinets on
+  a kickboard, wall cabinets, a stone top in four pieces around the sink cut-out (hook callout + tag "STONE
+  BENCHTOP"), glass splashback, sink, tap, cooktop, rangehood and duct. Hook starts finished (`hook_start` 1.0).
+  Caption notes the engineered stone ban (1 July 2024).
+- Detail marker moved onto the cabinet top (`src` y 908): at the benchtop line the box's bottom edge crossed the "A"
+  tag (tools/check.py caught it).
 
 ### 2026-12-10: The payoff gets time to land (engine `result_plan()`: exploded view >= 2s where the result allows)
 - **What:** the result's 3D shot is now laid out on a time budget. The exploded view (every layer apart, the hook's
@@ -1058,10 +1105,12 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     the first hours decides a post. Options: Mathew shares each Reel to the account's Story at post time (one tap), or
     post.yml also publishes the cover as a Story (the Graph API supports Stories for business accounts; needs
     Mathew's OK as it changes what gets posted). Impact: medium.
-31. **Result line on the 3D shot:** on short results the 3D shot now starts at 1.5s, so the spec's 2D result line
-    ("JUST SITTING THERE.", "MOSTLY GLUE.") is fully on for under a second. Let the engine carry the line onto the
-    3D shot (e.g. `META["result_line"]`, under the "3D // START TO FINISH" label) so the payoff words and the
-    exploded callback land together. Impact: low-medium.
+31. **Result line, phase 2:** tools/check.py warns when a spec with a 3D model has no `result_line`, so new videos
+    don't miss it. Impact: low (consistency).
+32. **Everyday-room series:** the breakouts (017 shower, 029 deck, 032 ceiling, and 033/035 queued) are rooms and
+    surfaces people use daily. Give reno and residential slots "order of trades" or "what's behind it" topics
+    (bathroom reno order, laundry, extension tie-in, window replacement) before more exterior/civil-works ones.
+    Impact: medium; judge on 033 and 035, then on views once insights work.
 
 ## Tried and dropped
 

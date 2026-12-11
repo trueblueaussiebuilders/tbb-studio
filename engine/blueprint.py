@@ -1056,6 +1056,41 @@ def explode_hot_on(spec):
     return bool(EXPLODE_HOT and spec.META.get("explode_hot", True) and explode_on(spec) and hook_hot(spec))
 
 
+# ---------------------------------------------------------------- result line carried onto the 3D shot
+RESULT_LINE = True       # engine-wide switch; per video it's on when META["result_line"] is set
+RESULT_LINE_SIZE = 54    # same size as the panel title it replaces; shrinks to fit RESULT_LINE_MAXW
+RESULT_LINE_MAXW = 880
+RESULT_LINE_POP = 0.08   # the line grows this much and settles back as the model comes apart (the callback beat)
+RESULT_LINE_2D = 1.5     # s into the result the line swaps in when the video has no 3D shot
+
+
+def result_line_size(ctx, line):
+    font(ctx, RESULT_LINE_SIZE, True)
+    w = ctx.text_extents(line).x_advance
+    return RESULT_LINE_SIZE if w <= RESULT_LINE_MAXW else max(36, int(RESULT_LINE_SIZE * RESULT_LINE_MAXW / w))
+
+
+def result_line_swap(spec, tl, t, kr):
+    """(line, k, pop) for the result panel's title slot, or None. On short results the 3D shot starts ~1.5s in, so
+    the spec's own 2D result line ("MADE TO FIT.") was fully on screen for under a second before the model covered
+    it. With META["result_line"] set, the panel title "THE RESULT" hands over to that line in orange as the 3D shot
+    fades in (k follows the 3D fade), and the line pops once when the exploded view lifts apart, so the payoff words
+    and the hook callback land together and stay up until the end card."""
+    line = spec.META.get("result_line")
+    if not (RESULT_LINE and line) or t < tl.res0: return None
+    line = line.upper()
+    if _model(spec):
+        k = kr
+    else:
+        k = ease((t - tl.res0 - RESULT_LINE_2D) / 0.5)
+    pop = 0.0
+    ew = explode_window(spec, tl)
+    if ew and t >= ew[0]:
+        u = (t - ew[0]) / 0.5
+        if u < 1: pop = RESULT_LINE_POP * math.sin(math.pi * clamp(u))
+    return line, k, pop
+
+
 def result_cam(spec, tl, t, e=0.0):
     """(cy, yaw, scale_mul, parts) of the result's 3D shot at time t, with the model e (0..1) exploded."""
     cfg = _model(spec)[1]
@@ -1249,18 +1284,30 @@ def draw_frame(spec, tl, t):
         text(ctx, "3D  //  START TO FINISH", 90, 385, 24, BLUE, alpha=0.9 * clamp(2 * kr - 1), bold=True, spacing=2)
 
     # step panel
-    def panel(num_txt, title, body, t0, t1, last=False):
+    def panel(num_txt, title, body, t0, t1, last=False, swap=None):
         if not (t0 <= t < t1 + 0.01): return
         a = clamp((t - t0) / 0.25) * (1 if last else 1 - clamp((t - t1 + 0.2) / 0.2))
         if num_txt: text(ctx, num_txt, 90, PANEL_Y, 28, YEL, alpha=a, bold=True, spacing=4)
-        text(ctx, title, 88, PANEL_Y + 64, 54, WHITE, alpha=a, bold=True)
+        if swap and swap[1] > 0:                       # result line takes over the title slot (see result_line_swap)
+            line, k, pop = swap
+            k_out, k_in = clamp(2 * k), clamp(2 * k - 1)  # hand over (old title out, then the line in): no overlap
+            if k_out < 1:
+                text(ctx, title, 88, PANEL_Y + 64 - ease(k_out) * 16, 54, WHITE, alpha=a * (1 - k_out), bold=True)
+            if k_in > 0:
+                size = result_line_size(ctx, line)
+                mid = round(size * 0.34)
+                ctx.save(); ctx.translate(88, PANEL_Y + 64 - mid + (1 - ease(k_in)) * 16); ctx.scale(1 + pop, 1 + pop)
+                text(ctx, line, 0, mid, size, ORANGE, alpha=a * k_in, bold=True); ctx.restore()
+        else:
+            text(ctx, title, 88, PANEL_Y + 64, 54, WHITE, alpha=a, bold=True)
         for i, ln in enumerate(wrap(ctx, body, BODY_SIZE, 890)):
             k = clamp((t - t0 - 0.2 - i * 0.15) / 0.3)
             text(ctx, ln, 90, PANEL_Y + 116 + i * BODY_GAP, BODY_SIZE, WHITE, alpha=a * k * 0.92)
 
     for i, (ttl, body) in enumerate(M["steps"], 1):
         panel(f"STEP {i:02d} / {tl.n:02d}", ttl, body, tl.step_start(i), tl.step_end(i))
-    panel("", M.get("result_title", "THE RESULT"), M["result"], tl.res0, tl.end0, last=True)
+    panel("", M.get("result_title", "THE RESULT"), M["result"], tl.res0, tl.end0, last=True,
+          swap=result_line_swap(spec, tl, t, kr))
     if t >= tl.res0:
         text(ctx, M.get("footnote", "Typical only. Engineer's design governs."), 90, 1580, 24, WHITE,
              alpha=0.6 * clamp((t - tl.res0 - 1.2) / 0.5))

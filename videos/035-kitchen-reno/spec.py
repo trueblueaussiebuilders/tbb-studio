@@ -28,6 +28,7 @@ META = {
         ("SPLASHBACK", "Goes on after the stone, so it sits right on top of it."),
         ("FIT-OFF", "Plumber and electrician return. Sink, tap, cooktop, rangehood."),
     ],
+    "result_line": "MADE TO FIT.",            # carried onto the 3D shot in the result panel
     "result": "Cabinets first. The stone is measured off them, made to fit, and set on top.",
 }
 

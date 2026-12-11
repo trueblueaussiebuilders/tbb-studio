@@ -28,6 +28,7 @@ META = {
         ("CHECK + REFLECTORS", "Each rope's tension is checked with a gauge. Reflectors go on."),
         ("IN A CRASH", "Posts fold over. The tight ropes stretch, catch the car and slow it."),
     ],
+    "result_line": "THEY CATCH CARS.",            # carried onto the 3D shot in the result panel
     "result": "No solid wall. Tight ropes bend and catch the car. Bent posts lift out, new ones slot in.",
 }
 

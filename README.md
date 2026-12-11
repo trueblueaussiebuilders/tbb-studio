@@ -48,6 +48,11 @@ animation done by about 1.1s into the result.
 While the model is apart, the hook's callout parts (`hook_hot`) glow orange again and the `hook_tag` comes back on a
 leader to them (placed automatically on clear space), so the payoff points back at the claim;
 `META["explode_hot"] = False` turns that off for one video (`EXPLODE_HOT = False` engine-wide).
+`META["result_line"]`: the 2D drawing's short result punchline (e.g. `"MADE TO FIT."`, same words as the spec draws
+in the result). As the result's 3D shot fades in, the panel title "THE RESULT" hands over to this line in orange, and
+it pops once as the exploded view lifts apart, so the payoff words stay up with the callback instead of vanishing under
+the 3D shot. Set it on every new video (keep it under ~26 characters); without it the panel is unchanged
+(`RESULT_LINE = False` in engine/blueprint.py turns it off engine-wide).
 The end card keeps the finished model on screen and moves it back to the hook's position and angle so the Reel loops
 smoothly into frame 0 ("FOLLOW FOR MORE" sits above it); turn that off with `META["end_model"] = False`.
 Every video gets a synthesised music bed ducked under the voice plus light sound effects (`engine/audio.py`);
