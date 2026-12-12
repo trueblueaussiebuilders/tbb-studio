@@ -235,7 +235,40 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   or at work, with a claim about the thing on screen; commercial can do it too when the thing is that familiar.
   035 kitchen reno follows the form on the most-used room in a house ("the stone top is made after the cabinets").
 
+- 2026-12-12: still likes only (insights permission not enabled: the 12-11 run again returned no reach or watch
+  time). 013 31, 014 31, 008 30, 017 29, 012 24, 004 23, 032 suspended ceiling 22 (1.5 days), 015 18, 029 16,
+  031 steel beam joint 15 (2.5 days), 033 plasterboard walls 13 after ~12 hours, 003 10, 019 10, 024 10, 005 9, 026 9,
+  016 7, 009 6, 018 6, 027 6, 022 5, 011 4, 020 4, 030 4, 006 3, 025 3, 028 3, 023 2, 010 1, 001/002/007/021 0.
+  032 stayed at 22 on day 2 and 031 stayed at 15 on day 3, so most posts are still settled by the end of day 1 (031's
+  day-2 jump was the exception). 033 is the third "surface you've seen at home or work + a claim" post in a row to start
+  in the top half (029 16, 032 22, 033 13), while the exterior/civil-works posts that week started at 4-5 (030, 031 day
+  1). 036 sleeper retaining wall takes that form to a civil slot: a backyard wall people own, "these sleepers aren't
+  fixed".
+
 ## Changelog
+
+### 2026-12-12: Scan-line wipe between the drawing and the 3D model (engine `draw_wipe_line()`, `WIPE`)
+- **What:** the three hand-overs between the 2D drawing and the 3D model (into the x-ray interlude, back out of it,
+  and into the result's 3D shot) used to be cross-fades, so for 0.3-0.7s both pictures showed at half strength on top
+  of each other. Now a blue scan line sweeps down the drawing band (y 395-1234) on the same timing: the 3D model shows
+  at full strength above it, the drawing at full strength below it, with a soft blue glow trailing the line on the 3D
+  side and a small orange marker at each end. Out of the x-ray the line runs back up. The result's wipe gets a quiet
+  rising "scan" sound (`audio._scan`, 0.7s, at 0.35). Automatic for every spec with a model; `META["wipe"] = False`
+  keeps the cross-fade for one video, `WIPE = False` engine-wide, `META["scan_sfx"] = False` drops the sound.
+  tools/check.py now honours the clip, so text or model pixels hidden by the wipe aren't reported (a first run flagged
+  035's "MADE TO FIT." as covered by the 3D model while it was cleanly below the line).
+- **Why:** phone review of 034/035/036 frames: mid-transition the cross-fade was a muddy double exposure (036's posts
+  and hatching through the x-ray model, 034's rope elevation through the result model), the one frame type in the
+  video where nothing was readable. A wipe is a pattern interrupt at the two moments the video changes mode, and reads
+  as "the blueprint becomes the model", which fits the series. Backlog area: visuals and motion (before/after wipes).
+- **Checked:** before/after frames of 036 at the x-ray in/out (17.45 / 19.38s) and the result wipe (38.27 / 38.45 /
+  38.65s): before, two half-strength pictures; after, a clean split at the line. Wipe frames for all 36 specs (x-ray in
+  / out, three result points) build, including the oldest (001). Frames 3 / 15 / 27 / 35 / 40.5 + cover of all 36
+  specs build. tools/check.py --queue clean (034, 035, 036). Full local build of 034 (posts 2026-12-12): video 55.27s /
+  audio 55.25s, -16.2 LUFS, true peak -1.8 dBFS (unchanged); frames from the mp4 at 22.32s (x-ray in) and 48.45 /
+  48.65s (result) show the line mid-sweep.
+- **First video:** 034-wire-rope-barrier (posts 2026-12-12) and every video after it. No spec changes needed.
+- **Files:** engine/blueprint.py, engine/audio.py, tools/check.py, README.md.
 
 ### 2026-12-12 (content): 036 sleeper retaining wall
 - Section through a backyard concrete sleeper wall (civil; a home thing people own, with a claim about the thing on
@@ -1103,9 +1136,10 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 25. **Post-day health check:** a small step at the end of post.yml (or the insights run) that confirms yesterday's
     media id is a real numeric id with a permalink, and warns if posted.txt holds an `unknown-` id or the queue has
     fewer than 3 days left. Impact: reliability; catches problems a day earlier.
-26. **Stray-path probe in tools/check.py:** flag any spec `ctx.arc()` / `ctx.line_to()` that starts from a
-    leftover current point (text leaves one), the bug behind 008's wedge and 030's first-draft diagonal line.
-    Impact: reliability; catches a whole class of drawing glitches automatically.
+26. **Stray-path fix at the source:** cairo's `show_text` leaves a current point, so a spec `ctx.arc()` /
+    `line_to()` after a label draws a stray line (008's wedge, 030's first-draft diagonal). Simplest fix: have the
+    engine's `text()` call `ctx.new_path()` after drawing (check no spec relies on the point), or a probe in
+    tools/check.py. Impact: reliability; removes a whole class of drawing glitches.
 27. **Detail box, phase 2:** move the remaining hand-built insets of unposted videos onto `detail_open()` (030's
     "ALONG THE STREET" with `src=None`), and give the connectors a short draw-on instead of fading with the box.
     Impact: low (consistency).
@@ -1125,6 +1159,10 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     surfaces people use daily. Give reno and residential slots "order of trades" or "what's behind it" topics
     (bathroom reno order, laundry, extension tie-in, window replacement) before more exterior/civil-works ones.
     Impact: medium; judge on 033 and 035, then on views once insights work.
+
+33. **Wipe, phase 2:** let specs use the scan line for their own before/after moments (old vs new in a reno: a
+    `wipe(ctx, k, draw_before, draw_after)` helper for the 2D drawing), and give the x-ray's way in the same scan
+    sound in place of the shimmer if the result's version tests well. Impact: low-medium (reno before/after reveals).
 
 ## Tried and dropped
 

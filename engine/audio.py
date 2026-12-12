@@ -119,6 +119,19 @@ def _chime(sr):
     return out * _env(n, sr, 0.003, 0.3) * 0.6
 
 
+def _scan(sr, dur=0.7):
+    """Soft rising sweep for the scan-line wipe from the drawing to the 3D model: an airy band of noise whose
+    pitch climbs with the line, under a faint sine glide. Quiet, so it reads as texture, not a whoosh."""
+    n = int(dur * sr); t = np.arange(n, dtype=np.float32) / sr
+    u = np.clip(t / dur, 0, 1)
+    f = 500 + 1300 * u ** 1.5
+    tone = np.sin(2 * np.pi * np.cumsum(f) / sr) * 0.25
+    x = _noise(n, 33)
+    x = _smooth(x, sr, 0.00025) - _smooth(x, sr, 0.0015)          # band-pass-ish
+    e = np.sin(np.pi * u) ** 1.5
+    return ((x * 0.9 + tone) * e * _env(n, sr, 0.01, 0.08)).astype(np.float32)
+
+
 TICK_NOTES = (72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96)   # C major pentatonic, rising with the build
 
 
@@ -199,6 +212,8 @@ def sfx(n, sr, tim, spec):
     if hasattr(spec, "model3d"):
         w = bp.xray_window(spec, tl)
         if w: _add(out, int(w[0] * sr), _shimmer(sr) * 0.5)                           # x-ray interlude opens
+        if bp.wipe_on(spec) and M.get("scan_sfx", True) is not False:                  # result: scan line wipe to 3D
+            _add(out, int((tl.res0 + bp.result_3d_at(spec, tl)) * sr), _scan(sr) * 0.35)
         if M.get("replay_sfx", True) is not False:
             for tk, m in replay_ticks(tl, spec):                                        # build replay: each order lands
                 _add(out, int(tk * sr), _tick(sr, m) * 0.45)

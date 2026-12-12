@@ -105,6 +105,14 @@ def _polyline_probe(ctx, pts, p, col, width=3.0, alpha=1.0, dash=None):
     ctx._sink().append(r)
 
 
+def _clip_dev(ctx):
+    """The current clip as a device-space box (x0, y0, x1, y1). The 2D <-> 3D scan-line wipe clips the drawing below
+    the line and the model above it, so whatever lies outside the clip isn't on screen and mustn't be reported."""
+    x0, y0, x1, y1 = ctx._c.clip_extents()
+    pts = [ctx._c.user_to_device(px, py) for px, py in ((x0, y0), (x1, y0), (x0, y1), (x1, y1))]
+    return (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+
+
 def _seq():
     _REC["seq"] += 1; return _REC["seq"]
 
@@ -124,6 +132,8 @@ def _text_probe(ctx, s, x, y, size, col, alpha=1.0, bold=False, anchor="l", spac
     pts = [ctx.user_to_device(px, py) for px, py in ((x, y - 0.74 * size), (x + total, y - 0.74 * size),
                                                      (x, y + 0.2 * size), (x + total, y + 0.2 * size))]
     box = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+    cx0, cy0, cx1, cy1 = _clip_dev(ctx)
+    if box[2] <= cx0 or box[0] >= cx1 or box[3] <= cy0 or box[1] >= cy1: return     # clipped away (scan-line wipe)
     r = Rec(shown, box, alpha); r.seq = _seq(); r.sec = _REC.get("sec", False)
     ctx._sink().append(r)
 
@@ -136,7 +146,9 @@ def _render_probe(ctx, parts, cam, alpha=1.0, highlight=None, appear=None, ghost
     _render(cairo.Context(surf), parts, cam, alpha=1.0, highlight=highlight, appear=appear, ghost=ghost,
             clip=kw.get("clip"))                       # the hook lens renders a magnified model inside its circle
     import numpy as np
-    a = np.frombuffer(surf.get_data(), np.uint8).reshape(bp.H, surf.get_stride() // 4, 4)[:, :bp.W, 3]
+    a = np.frombuffer(surf.get_data(), np.uint8).reshape(bp.H, surf.get_stride() // 4, 4)[:, :bp.W, 3].copy()
+    cx0, cy0, cx1, cy1 = [int(round(v)) for v in _clip_dev(ctx)]                  # only what the clip lets through
+    a[:max(cy0, 0)] = 0; a[max(cy1, 0):] = 0; a[:, :max(cx0, 0)] = 0; a[:, max(cx1, 0):] = 0
     ys, xs = np.nonzero(a > 40)
     if len(xs) == 0: return
     r = Rec("3D MODEL", (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())), alpha, "3d")

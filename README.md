@@ -53,6 +53,11 @@ in the result). As the result's 3D shot fades in, the panel title "THE RESULT" h
 it pops once as the exploded view lifts apart, so the payoff words stay up with the callback instead of vanishing under
 the 3D shot. Set it on every new video (keep it under ~26 characters); without it the panel is unchanged
 (`RESULT_LINE = False` in engine/blueprint.py turns it off engine-wide).
+Scan-line wipe: every hand-over between the 2D drawing and the 3D model (into and out of the x-ray interlude, and
+into the result's 3D shot) is a blue scan line sweeping down the drawing band: the 3D model shows above it, the
+drawing (at full strength) below it, instead of a cross-fade that showed both at half strength. The result's wipe
+has a soft rising "scan" sound. `META["wipe"] = False` keeps the old cross-fade for one video (`WIPE = False` in
+engine/blueprint.py engine-wide), `META["scan_sfx"] = False` drops the sound.
 The end card keeps the finished model on screen and moves it back to the hook's position and angle so the Reel loops
 smoothly into frame 0 ("FOLLOW FOR MORE" sits above it); turn that off with `META["end_model"] = False`.
 Every video gets a synthesised music bed ducked under the voice plus light sound effects (`engine/audio.py`);

@@ -1168,6 +1168,38 @@ def replay_appear(spec, tl, t):
     return lambda part: 1.0 if part.base or part.order == 0 else clamp((t - w[0] - (part.order - 1) * step) / 0.4)
 
 
+# ---------------------------------------------------------------- scan-line wipe (2D drawing <-> 3D model)
+WIPE = True              # engine-wide switch; per video META["wipe"] = False keeps the old cross-fade
+WIPE_Y = (395, 1234)     # the scan line runs down the drawing band (under the section label, to the progress ticks)
+WIPE_X = (54, 1026)
+WIPE_GLOW = 54           # px of soft blue light trailing the line on the 3D side
+
+
+def wipe_on(spec):
+    return WIPE and spec.META.get("wipe", True) is not False and _model(spec) is not None
+
+
+def wipe_y(k):
+    """Scan line height for handover amount k (0 = all drawing, 1 = all 3D): the 3D shows above it."""
+    return WIPE_Y[0] + (WIPE_Y[1] - WIPE_Y[0]) * clamp(k)
+
+
+def draw_wipe_line(ctx, ys, k):
+    """The scan line: a bright blue line with a white core and a soft glow trailing it on the 3D side, plus a small
+    orange marker at each end (like a scanner head). Strongest mid-wipe, gone at either end of it."""
+    a = math.sin(math.pi * clamp(k)) ** 0.6
+    if a <= 0.01: return
+    x0, x1 = WIPE_X
+    g = cairo.LinearGradient(0, ys - WIPE_GLOW, 0, ys)
+    g.add_color_stop_rgba(0, *BLUE, 0.0); g.add_color_stop_rgba(1, *BLUE, 0.30 * a)
+    ctx.set_source(g); ctx.new_path(); ctx.rectangle(x0, ys - WIPE_GLOW, x1 - x0, WIPE_GLOW); ctx.fill()
+    polyline(ctx, [(x0, ys), (x1, ys)], 1, BLUE, 5, alpha=0.9 * a)
+    polyline(ctx, [(x0, ys), (x1, ys)], 1, WHITE, 1.5, alpha=a)
+    for x, d in ((x0, 1), (x1, -1)):
+        ctx.set_source_rgba(*ORANGE, a); ctx.new_path()
+        ctx.move_to(x, ys - 11); ctx.line_to(x + 14 * d, ys); ctx.line_to(x, ys + 11); ctx.close_path(); ctx.fill()
+
+
 END_TEXT_Y = 560                     # end card with the 3D model: text sits where the hook text was
 
 
@@ -1256,17 +1288,27 @@ def draw_frame(spec, tl, t):
     text(ctx, M.get("section_label", "SECTION A-A  (NTS)"), 90, 385, 24, WHITE,
          alpha=0.7 * clamp((t - tl.s(1)) / 0.4) * clamp(1 - 2 * max(kx, kr)), bold=True, spacing=2)
     k3 = max(kr, kx)
+    wipe = wipe_on(spec) and 0 < k3 < 1           # 2D <-> 3D handover: a scan line wipes one into the other
+    ys = wipe_y(k3) if wipe else None
     if k3 < 1:
-        if k3 > 0:
+        if wipe:                                   # the drawing stays at full strength below the scan line
+            ctx.save(); ctx.new_path(); ctx.rectangle(0, ys, W, H - ys); ctx.clip()
+            _section(ctx, spec, tl, t); ctx.restore()
+        elif k3 > 0:
             ctx.push_group(); _section(ctx, spec, tl, t); ctx.pop_group_to_source(); ctx.paint_with_alpha(1 - k3)
         else:
             _section(ctx, spec, tl, t)
+    if wipe:                                       # ... and the 3D model at full strength above it
+        ctx.save(); ctx.new_path(); ctx.rectangle(0, 0, W, ys); ctx.clip()
+        kx_a, k3_a = (1.0 if kx > 0 else 0.0), 1.0
+    else:
+        kx_a, k3_a = kx, k3
     if kx > 0:
         # x-ray interlude: the 3D model so far, current work in orange, the rest as faint ghosts, orbiting
         cfg, xc = m3[1], M["xray"]
         u = (t - xw[0]) / (xw[1] - xw[0])
         hot = set(xc.get("hot", []))
-        _draw3d(ctx, spec, cfg.get("cy_result", 820), cfg["yaw"] + 30 - 45 * ease(u), alpha=kx,
+        _draw3d(ctx, spec, cfg.get("cy_result", 820), cfg["yaw"] + 30 - 45 * ease(u), alpha=kx_a,
                 pitch=cfg.get("pitch", 18) + 6, scale_mul=xc.get("scale", 0.92), highlight=lambda p: p.order in hot,
                 ghost=lambda p: not p.base and p.order > xc["upto"])
         text(ctx, "3D  //  BUILT SO FAR", 90, 385, 24, BLUE, alpha=0.9 * clamp(2 * kx - 1), bold=True, spacing=2)
@@ -1276,12 +1318,15 @@ def draw_frame(spec, tl, t):
         if ke > 0:
             # callback: the hook's callout parts glow orange again while the model is apart, with the hook tag
             hl = hook_hot(spec) if explode_hot_on(spec) else None
-            _draw3d(ctx, spec, cy3, yaw3, alpha=k3, appear=replay_appear(spec, tl, t), parts=xp, scale_mul=sm,
+            _draw3d(ctx, spec, cy3, yaw3, alpha=k3_a, appear=replay_appear(spec, tl, t), parts=xp, scale_mul=sm,
                     highlight=hl, hot_mix=ke if hl else 1.0, hot_fill=HOT_FILL if hl else 0.0)
-            if hl: draw_explode_tag(ctx, spec, tl, t, ke, alpha=k3)
+            if hl: draw_explode_tag(ctx, spec, tl, t, ke, alpha=k3_a)
         else:
-            _draw3d(ctx, spec, cy3, yaw3, alpha=k3, appear=replay_appear(spec, tl, t))
+            _draw3d(ctx, spec, cy3, yaw3, alpha=k3_a, appear=replay_appear(spec, tl, t))
         text(ctx, "3D  //  START TO FINISH", 90, 385, 24, BLUE, alpha=0.9 * clamp(2 * kr - 1), bold=True, spacing=2)
+    if wipe:
+        ctx.restore()
+        draw_wipe_line(ctx, ys, k3)
 
     # step panel
     def panel(num_txt, title, body, t0, t1, last=False, swap=None):
