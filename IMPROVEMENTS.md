@@ -237,6 +237,20 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-12-12 (content): 036 sleeper retaining wall
+- Section through a backyard concrete sleeper wall (civil; a home thing people own, with a claim about the thing on
+  screen, the 017/029/032 form): the bank is cut back (the cut wedge fades out, old ground line dashed), a peg on the
+  post line, an auger spins down and bores the hole ("TO DESIGN" dimension), the H post drops in and a level sets it
+  plumb, concrete pours in from a chute, then five sleepers slide down between the flanges one on top of the other
+  ("NO BOLTS" stamp) while Detail A (grows out of the wall) shows the plan: two H posts with a sleeper sitting in their
+  flanges ("SITS IN THE FLANGES"). Ag drain in a sock behind the bottom sleeper, filter fabric along the cut, drainage
+  gravel fills up behind the wall, topsoil and grass, then rain soaks down through the gravel into the drain (the pipe
+  turns blue). Result: "THEY JUST SLIDE IN." with the sleepers glowing.
+- 3D: three bays of wall in front of a cut bank: concrete footings, galvanised H posts (flanges + web), 15 sleepers in
+  the flanges (hook callout + tag "CONCRETE SLEEPERS"), ag pipe, gravel and topsoil behind. Hook starts finished
+  (`hook_start` 1.0). yaw 38 / pitch 24 / scale 1.9 after a 4-angle contact sheet (yaw 24 ran off the left edge).
+  Caption keeps the permit line general (varies by state and council).
+
 ### 2026-12-11: The result line stays up through the 3D payoff (engine `result_line_swap()`, `META["result_line"]`)
 - **What:** new optional spec field `META["result_line"]` (the 2D result punchline, e.g. "MADE TO FIT."). As the
   result's 3D shot fades in, the result panel's title "THE RESULT" moves up and fades out, then the line rises into
