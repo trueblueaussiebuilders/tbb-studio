@@ -49,6 +49,35 @@ def write_cover(outdir, slug):
     os.remove(png)
 
 
+PEAK_WARN = -1.0   # dBFS: a decoded sample peak above this in the finished file gets a warning (the chain aims for -1.5)
+
+
+def peak_check(path, slug):
+    """Decode the finished file's audio and report its sample peak, duration and length match, so an encoder overshoot
+    (025's +1.1 dBFS first word) or audio/video drift is caught on every build, not only in a manual check.
+    Warn-only (a GitHub Actions ::warning:: in CI): it never blocks a post. Returns the peak in dBFS (or None)."""
+    try:
+        pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-map", "0:a:0", "-f", "f32le", "-ac", "1",
+                              "-ar", "48000", "-"], capture_output=True, check=True).stdout
+        a = np.frombuffer(pcm, dtype=np.float32)
+        if not a.size: raise ValueError("no audio")
+        peak = 20 * np.log10(max(float(np.abs(a).max()), 1e-9))
+        vdur = float(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                                     "stream=duration", "-of", "csv=p=0", path],
+                                    capture_output=True, text=True, check=True).stdout.strip() or 0)
+    except Exception as e:                       # never fail a build over the check itself
+        print(f"[{slug}] peak check skipped ({e})"); return None
+    adur = a.size / 48000
+    print(f"[{slug}] audio peak {peak:+.1f} dBFS, video {vdur:.2f}s, audio {adur:.2f}s")
+    gh = os.environ.get("GITHUB_ACTIONS") == "true"
+    if peak > PEAK_WARN:
+        print(f"{'::warning::' if gh else 'WARNING: '}{slug}: audio peak {peak:+.1f} dBFS is over {PEAK_WARN} dBFS "
+              f"(possible clipping on the first word; see AUDIO_FILTER / AUDIO_BITRATE in engine/build.py)")
+    if vdur and abs(vdur - adur) > 0.3:
+        print(f"{'::warning::' if gh else 'WARNING: '}{slug}: audio ({adur:.2f}s) and video ({vdur:.2f}s) lengths differ")
+    return peak
+
+
 def main():
     global SPEC, TL
     ap = argparse.ArgumentParser()
@@ -93,6 +122,7 @@ def main():
                         "-af", AUDIO_FILTER, "-ar", "48000", "-c:a", "aac", "-b:a", AUDIO_BITRATE,
                         "-shortest", "-movflags", "+faststart", final + ".tmp.mp4"], check=True)
         os.replace(final + ".tmp.mp4", final)
+    peak_check(final, slug)
     open(os.path.join(a.out, f"{slug}.caption.txt"), "w").write(bp.caption(SPEC))
     write_cover(a.out, slug)
     print(f"[{slug}] -> {final}")

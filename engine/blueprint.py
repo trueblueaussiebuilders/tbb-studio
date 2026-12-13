@@ -1474,8 +1474,44 @@ def draw_cover(spec, tl):
         ctx.restore()
     # title strip
     y = 1420
+    tag = cover_tag(spec)
+    if tag:
+        draw_cover_strip(ctx, M["title"], tag, y)
+        text(ctx, HANDLE, W / 2, y + COVER_STRIP_H + 52, 26, BLUE, bold=True, anchor="c", spacing=3)
+        return s
     ctx.set_source_rgba(*ORANGE, 1); ctx.rectangle(90, y, 900, 120); ctx.fill()
     text(ctx, M["title"], W / 2, y + 62, 56 if len(M["title"]) <= 22 else 46, BG, bold=True, anchor="c")
     text(ctx, "HOW IT'S BUILT  //  STEP BY STEP", W / 2, y + 100, 24, BG, bold=True, anchor="c", spacing=2)
     text(ctx, HANDLE, W / 2, y + 175, 26, BLUE, bold=True, anchor="c", spacing=3)
     return s
+
+
+# ---------------------------------------------------------------- cover category tag
+# The strip's old second line ("HOW IT'S BUILT // STEP BY STEP", 24px) shrank to ~8px on the profile grid and said the
+# same thing on every cover. It's now the video's category on a dark chip (40px, orange on near-black), so the grid
+# reads as a series mix (STRUCTURAL / RENO / CIVIL ...) and the word stays legible at tile size.
+COVER_TAG = True         # engine-wide switch; per video META["cover_tag"] = False keeps the old line, or a string overrides
+COVER_STRIP_H = 156      # strip height with the tag (was 120); it still ends above the 3:4 grid crop (y 1680)
+COVER_TAG_SIZE = 40
+
+
+def cover_tag(spec):
+    """The word on the cover chip (the category, upper case), or None for the old strip."""
+    M = spec.META
+    v = M.get("cover_tag", None)
+    if v is False or (v is None and not COVER_TAG): return None
+    if isinstance(v, str) and v.strip(): return v.strip().upper()
+    return str(M.get("category", "")).strip().upper() or None
+
+
+def draw_cover_strip(ctx, title, tag, y):
+    ctx.set_source_rgba(*ORANGE, 1); ctx.rectangle(90, y, 900, COVER_STRIP_H); ctx.fill()
+    text(ctx, title, W / 2, y + 62, 56 if len(title) <= 22 else 46, BG, bold=True, anchor="c")
+    font(ctx, COVER_TAG_SIZE, True)
+    sp = 6
+    tw = ctx.text_extents(tag).x_advance + sp * (len(tag) - 1)
+    cw, ch = tw + 44, 58
+    x0, y0 = W / 2 - cw / 2, y + 84
+    ctx.set_source_rgba(*BG, 1); ctx.new_path(); ctx.rectangle(x0, y0, cw, ch); ctx.fill()
+    text(ctx, tag, W / 2, y0 + ch / 2 + round(COVER_TAG_SIZE * 0.36), COVER_TAG_SIZE, ORANGE, bold=True,
+         anchor="c", spacing=sp)

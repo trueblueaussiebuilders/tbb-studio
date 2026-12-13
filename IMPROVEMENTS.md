@@ -245,7 +245,52 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   1). 036 sleeper retaining wall takes that form to a civil slot: a backyard wall people own, "these sleepers aren't
   fixed".
 
+- 2026-12-13: no new data: GitHub's scheduler skipped or badly delayed every scheduled run on 2026-12-12. The 12-12
+  post run (08:30 UTC) only started at 00:20 UTC on 12-13, so 034 wire rope barrier went out at ~11:20am Sunday
+  Melbourne time instead of ~7:30pm Saturday, and the 12-12 insights run never ran (insights.csv is still from 12-11).
+  034's first numbers will be a daytime post's, so don't compare it with the evening posts. Tonight's run posts 035 as
+  usual, so two Reels land on 12-13 (~11:20am and the evening). Patterns from 12-12 still stand; 037 screw piles (the
+  next structural slot) gives the structural category a home-owner claim about the thing on screen ("this house is
+  screwed into the ground"), the 017/029/032 form, after three slow structural starts with "skeleton" claims.
+
 ## Changelog
+
+### 2026-12-13: Category tag on the cover + audio peak check on every build (engine `cover_tag()`, `build.peak_check()`)
+- **What (cover):** the cover's orange title strip used to end with "HOW IT'S BUILT // STEP BY STEP" in 24px, the
+  same on every cover and about 8px tall on a profile-grid tile. It's now the video's category (RENO, CIVIL,
+  STRUCTURAL, COMMERCIAL, RESIDENTIAL, INFRASTRUCTURE) in 40px orange on a near-black chip under the title, and the
+  strip grows from 120px to 156px (still inside the 3:4 grid crop, which ends at y 1680; the handle moves down with it).
+  `META["cover_tag"] = "<WORD>"` overrides it, `False` keeps the old line, `COVER_TAG = False` engine-wide. Specs
+  without a category fall back to the old line.
+- **What (audio check):** `engine/build.py` now decodes the finished mp4 after every full build and prints the audio
+  sample peak and the audio/video lengths; a peak over -1 dBFS or a length mismatch over 0.3s prints a GitHub
+  `::warning::` in the post run (warn-only, never blocks a post). Backlog #22: 025's +1.1 dBFS first word was only
+  found in a manual build.
+- **Why:** grid review of 032-037 at tile size: the headline and title read, the subline didn't, and nothing on the
+  grid said which series a post belongs to. The chip reads at a 200px tile and the grid now shows the category mix
+  (profile visitors decide to follow from the grid). Backlog area: cover and caption (last touched 2026-12-01), plus
+  a small reliability item.
+- **Checked:** before/after grids of 032-037 covers (3:4 crop at 260px and 200px tiles): the category is legible
+  after, the old line wasn't. Covers of all 37 specs build (001 shows RESIDENTIAL). `--frames 3 15 27 35 40.5` for
+  035, 036, 037 build; tools/check.py --queue clean. Full local build of 035 (posts tonight): 52.50s video / 52.39s
+  audio, -16.4 LUFS, peak check printed "-1.8 dBFS" (no warning); the cover jpg shows "KITCHEN RENO / RENO".
+- **First video:** 035-kitchen-reno (posts 2026-12-13) and every video after it. No spec changes needed.
+- **Files:** engine/blueprint.py, engine/build.py, README.md.
+
+### 2026-12-13 (content): 037 screw piles
+- Section through a subfloor on screw piles (structural; a home claim about the thing on screen): soft soil over a
+  firm founding layer (gravel symbol, dashed line), pegs and a string line, then a steel pile with a helix plate is
+  wound down by an excavator drive head (stripes run down the turning shaft, the arm runs off up-right, soil heaves at
+  the shaft), a torque gauge needle sweeps into its target band as the tip enters the firm layer while Detail A (grows
+  out of the tip) shows one turn of the helix flight rotating ("PULLS IT DOWN"). The second pile appears, a laser
+  level sets the cut-off and the offcuts drop away, head brackets drop on, the bearer drops into the brackets and gets
+  bolted, ten joists land end-on, flooring rolls across, "NO CONCRETE" stamp. Result: "SCREWED IN, NOT DUG." with
+  the piles glowing.
+- 3D: a corner of a subfloor on six screw piles hanging below the ground plate (x-ray ground, helix plates as two
+  crossed plates so they read as discs), head brackets, two bearers, ten joists, two flooring sheets over part of the
+  floor. Hook starts at 0.6 (piles, brackets, bearers), callout + tag "STEEL SCREW PILES"; x-ray after step 3 shows
+  only the piles. yaw 30 / pitch 16 / scale 2.4 after a yaw 22/30/40 contact sheet (22 and 40 ran the plate off the
+  edge); ground plate trimmed so the piles fill more of the frame. Step 3 framed by hand (detail A + gauge).
 
 ### 2026-12-12: Scan-line wipe between the drawing and the 3D model (engine `draw_wipe_line()`, `WIPE`)
 - **What:** the three hand-overs between the 2D drawing and the 3D model (into the x-ray interlude, back out of it,
@@ -1077,7 +1122,11 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
    API says `(#10) Application does not have permission`. Add `instagram_manage_insights` to the Meta app, generate a
    new Page token for the account with it ticked, and update the IG_ACCESS_TOKEN secret. Impact: unlocks every
    data-driven decision below.
-2. **Post time has drifted to ~10pm (Mathew's OK needed: it touches the schedule).** GitHub starts the 08:30 UTC
+2. **Post time has drifted to ~10pm, and on 2026-12-12 the run started 16 hours late (Mathew's OK needed: it
+   touches the schedule).** The 12-12 08:30 UTC run started at 00:20 UTC 12-13, so 034 posted ~11:20am Sunday and
+   035 follows the same evening. Options: trigger post.yml from an outside scheduler (or a Claude scheduled task) with
+   workflow_dispatch at 08:30 UTC, keep the GitHub cron as a fallback, and have post.yml skip a scheduled run that
+   starts more than ~6h late when that day's post is already out. GitHub starts the 08:30 UTC
    cron 40 min to 2.5 h late (12-01..12-03: ~2h25 late). Options: move the cron earlier (e.g. 07:00 UTC) so the usual
    delay lands near 7:30pm, or trigger post.yml from an outside scheduler with workflow_dispatch. Impact: posts at
    the intended time; 12-05 notes: the ~8:40pm post (026) started as well as the best recent post, the ~10pm ones
@@ -1120,13 +1169,8 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     Impact: low-medium.
 19. **Depth cue, phase 3:** per-pixel (not per-part) fog for very long parts (022's deck, 024's trench); the contact
     shadow shipped 2026-12-09. Impact: low.
-20. **Cover, phase 2:** the strip's small "HOW IT'S BUILT // STEP BY STEP" line is unreadable at grid size; replace it
-    with a category tag (e.g. "STRUCTURAL") in bigger type so the grid shows the series mix. Impact: low-medium.
 21. **Hook tag, phase 2:** show the tag on the cover too (it reads at full size, maybe not at grid size), and let
     the x-ray interlude tag the step's orange parts the same way (e.g. "FIRST FLIGHT SEATED"). Impact: low-medium.
-22. **Peak check on the finished file:** have engine/build.py decode the final mp4 and print (or fail on) any peak
-    over -1 dBFS, so an encoder overshoot like 025's is caught on every post, not only in a manual full build.
-    Impact: reliability (no clipped first word).
 23. **Very short results (under ~4.2s of voice):** even with the result budget (shipped 2026-12-10) the exploded view
     gets under 1.5s there (4.0s -> 1.15s). Option: when the explode would be under 1.5s, add up to 0.6s of held
     picture after the result line (music only), or write result lines of 12+ words. Impact: low; check how many
@@ -1163,6 +1207,12 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 33. **Wipe, phase 2:** let specs use the scan line for their own before/after moments (old vs new in a reno: a
     `wipe(ctx, k, draw_before, draw_after)` helper for the 2D drawing), and give the x-ray's way in the same scan
     sound in place of the shimmer if the result's version tests well. Impact: low-medium (reno before/after reveals).
+
+34. **Cover chip, phase 2:** a subtle per-category accent on the chip (e.g. a thin coloured underline per category)
+    so the series mix reads even at the smallest grid size, and drop the chip when it repeats the title word (035
+    "KITCHEN RENO / RENO"). Impact: low.
+35. **Peak check, phase 2:** surface the post run's peak/length line in the job summary and the insights CSV, so a
+    clipped or drifted post shows next to its numbers. Impact: low (reliability).
 
 ## Tried and dropped
 

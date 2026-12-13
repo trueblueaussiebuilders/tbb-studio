@@ -84,7 +84,7 @@ glass, precast, membrane, board, sand, pipe.
 `META["question"]`: one short, easy-to-answer question; the caption opens with it (Reels show only the first caption
 line over the video) to invite comments; `META["question_at"] = "second"` puts it after the first line instead.
 The cover's 3D model is fitted automatically to fill the band between the headline and the title strip (up to 1.45x
-the spec's `cover_scale`, centred in the band); `META["cover_fit"] = False` uses the hand-set `cy_cover`/`cover_scale`. Build the caption with `python -m engine.build videos/<slug> --caption-only`.
+the spec's `cover_scale`, centred in the band); `META["cover_fit"] = False` uses the hand-set `cy_cover`/`cover_scale`. The cover's title strip carries the video's category on a dark chip (e.g. "STRUCTURAL", 40px) so the profile grid reads as a series mix; `META["cover_tag"] = "BATHROOM"` overrides the word, `False` keeps the old "HOW IT'S BUILT // STEP BY STEP" line (`COVER_TAG = False` engine-wide). Build the caption with `python -m engine.build videos/<slug> --caption-only`.
 The hook claim is drawn at up to 84px (bigger than the title), shrinking only if its longest line is over about 16
 characters; keep hook lines to 16 characters or less (`META["hook_size"] = 64` restores the old size).
 Keep `NARRATION["hook"]` to one or two short sentences (about 12 words, no "Here's how": `hook_sub` says it on screen)
@@ -109,6 +109,7 @@ it, and shrinks back as `k` falls; draw the contents between the two calls in th
 with it). `src=None` gives a plain fading inset. Use it for every new top-band detail.
 Leader labels: call the engine's `label(ctx, p, col, tip, elbow, txt, anchor, a)` (28px on a dark plate) rather than
 copying one into the spec; `gone(t, t0)` fades a label out once it's no longer relevant.
+A full build ends with a peak check on the finished mp4: it prints the decoded audio peak and the audio/video lengths, and warns (GitHub `::warning::` in CI, never a failure) if the peak is over -1 dBFS or the lengths differ by more than 0.3s.
 Then add `002-tilt-up-panel` to `queue.txt`. Shared look, panels, timing and end card live in `engine/blueprint.py`.
 
 Local build (no keys needed, uses the free Kokoro voice):
