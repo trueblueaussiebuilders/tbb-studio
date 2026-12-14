@@ -253,7 +253,59 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   next structural slot) gives the structural category a home-owner claim about the thing on screen ("this house is
   screwed into the ground"), the 017/029/032 form, after three slow structural starts with "skeleton" claims.
 
+- 2026-12-14: still likes only (insights permission not enabled: the 12-13 and both 12-14 runs got "(#10) Application
+  does not have permission"). New today: insights.csv carries each post's real post time and its likes at the first
+  fetch 8-48 h after posting (`first_likes`, usually at ~12 h), backfilled from git history, so posts compare
+  directly. First-fetch likes (~12 h): 014 23, 017 23, 032 22, 012 19, 015 16, 013 15, 029 15, 033 13, then 004 7,
+  009 6 (38 h), 024 6, 026 6, 019 5, 031 5, 016 4, 018 4, 027 4, 011 3, 022 3, 028 3, 023 2, 025 2, 030 2, 034 1
+  (8.7 h, a daytime post), 010/020/021 0. Two things this settles: (1) across 004-033 the posts went out 0.8-2.6 h after
+  7:30pm and lateness shows no link to first-fetch likes (032 went out 2.1 h late and got 22; 020, 021, 027, 028 went
+  out ~0.9 h late and got 0-4), so within the usual drift the topic and claim decide a post, not the hour. (2) The top
+  eight span five categories, but infrastructure is now 5 of 5 in the bottom half (016 4, 022 3, 028 3, 010 0, 034 1).
+  The 15-16 h late posts (034 Sunday ~11:25am, 035 Monday ~11:02am) are daytime posts and aren't comparable yet.
+  038 fire sprinklers takes the 032 form (a ceiling everyone has seen at work, a claim that contradicts what movies
+  show: "they don't all go off at once").
+
 ## Changelog
+
+### 2026-12-14: Post time, lateness and first-fetch likes in insights.csv (`publish/insights.py`)
+- **What:** every insights row now has `post_utc` / `post_mel` (when the Reel actually went live, from the media's
+  `timestamp`, which needs no insights permission), `late_h` (hours after the 7:30pm Melbourne slot, DST-aware),
+  `age_h` (post age at the fetch) and `first_likes` / `first_age_h` (likes at the first fetch that's 8-48 h after
+  posting, kept from the previous CSV on every later run; blank for posts first fetched after 48 h). The run's job
+  summary lists the last 10 posts with these columns and prints a `::warning::` when the latest post went out more
+  than 2 h late. Backfilled 004 and 009-034 from git history (post time from the "Posted" commits, since replaced by
+  the API timestamps; first_likes from the oldest 8-48 h fetch); 001-003 and 005-008 stay blank (first fetched after
+  48 h). Columns are appended at the end, so older readers of the CSV keep working.
+- **Why:** every "What's working" note since 11-21 hand-adjusted likes for post age and post time ("after ~12 hours",
+  "went out late, don't compare"), and two of the last three posts went out 15-16 h late (GitHub's scheduler). Now the
+  comparison is automatic and the drift is logged per post, which also gives Mathew the evidence for Backlog #2.
+  Backlog area: reliability and tooling / feedback loop (last tooling change 2026-12-05).
+- **Checked:** offline test with a mocked API (new post, carried first_likes not overwritten, a failed lookup keeps the
+  timing columns, insights permission denied, a fetch under 8 h doesn't freeze first_likes); lateness on time 0.0 h,
+  2.5 h early -2.5, winter (AEST) 0.0. Two live workflow_dispatch runs of insights.yml succeeded; the API timestamps
+  match the "Posted" commits within 1-5 min, and the summary warned "035-kitchen-reno went out 15.5 h after the 7:30pm
+  Melbourne slot". The first live run (1.2 h after 035 went out) froze 035's first_likes at 1.2 h, which is why the
+  8 h minimum exists; 014's backfill moved from 6 at 1.1 h to 23 at 12.6 h for the same reason. No engine change:
+  `--frames 3 15 27 35 40.5` builds of 036, 037, 038 are fine; full local build of 036 (posts tonight): 57.27s video /
+  57.22s audio, -16.2 LUFS, peak -1.8 dBFS.
+- **First video:** all rows from 2026-12-14; 035 gets its first_likes on the 12-14 ~21:17 UTC run.
+- **Files:** publish/insights.py, insights.csv, README.md.
+
+### 2026-12-14 (content): 038 fire sprinklers
+- Section along a sprinkler branch line in an office ceiling (commercial; a thing everyone has seen at work with a
+  claim that contradicts the movies, the 032 form): anchors are drilled into the slab and threaded rods drop, the main
+  (end-on) and the branch line run out on the rods, water fills them and a gauge needle rises into the test band ("NO
+  LEAKS" stamp), three drops run down to a dashed ceiling line, the grid and tiles go in around them, the heads screw
+  on with cover plates, Detail A (grows out of head 3, sits over the ceiling space at the left) shows the cap, the
+  glass bulb with its liquid pulsing, and the deflector ("HOLDS THE CAP SHUT"). Step 8: a bin fire under head 3, heat
+  rises, its bulb bursts (glass fragments, the cap drops), an umbrella of water sprays from that head only while the
+  other two are labelled "STILL SHUT", and the fire goes out. Result: "ONLY THE HOT ONE OPENS." with head 3 glowing.
+- 3D: an office corner: walls, beams, part slab, rods, main + two branch lines, four drops, the grid, tiles in the back
+  rows with the head bays left open so the four heads (cover plate, body, deflector; NTS) show from above. Hook starts
+  finished, callout + tag "SPRINKLER HEADS". yaw 24 / pitch 30 / scale 1.85, cy_hook 1070 (scale 2.0 at 1090 ran the
+  model into the bottom 20% in tools/check.py). Caption keeps the bulb rating general ("commonly around 68°C" for a
+  standard red bulb) and names AS 2118 only as the standard that covers sprinkler systems.
 
 ### 2026-12-13: Category tag on the cover + audio peak check on every build (engine `cover_tag()`, `build.peak_check()`)
 - **What (cover):** the cover's orange title strip used to end with "HOW IT'S BUILT // STEP BY STEP" in 24px, the
@@ -1122,9 +1174,10 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
    API says `(#10) Application does not have permission`. Add `instagram_manage_insights` to the Meta app, generate a
    new Page token for the account with it ticked, and update the IG_ACCESS_TOKEN secret. Impact: unlocks every
    data-driven decision below.
-2. **Post time has drifted to ~10pm, and on 2026-12-12 the run started 16 hours late (Mathew's OK needed: it
-   touches the schedule).** The 12-12 08:30 UTC run started at 00:20 UTC 12-13, so 034 posted ~11:20am Sunday and
-   035 follows the same evening. Options: trigger post.yml from an outside scheduler (or a Claude scheduled task) with
+2. **Post time has drifted to ~10pm, and the 12-12 and 12-13 runs both started ~15.5 hours late (Mathew's OK
+   needed: it touches the schedule).** The 12-12 08:30 UTC run started at 00:20 UTC 12-13 (034 posted ~11:25am Sunday)
+   and the 12-13 run at 23:56 UTC (035 posted ~11:02am Monday). insights.csv now logs `late_h` per post and the
+   insights run warns on a late post, so the drift is measured from here on. Options: trigger post.yml from an outside scheduler (or a Claude scheduled task) with
    workflow_dispatch at 08:30 UTC, keep the GitHub cron as a fallback, and have post.yml skip a scheduled run that
    starts more than ~6h late when that day's post is already out. GitHub starts the 08:30 UTC
    cron 40 min to 2.5 h late (12-01..12-03: ~2h25 late). Options: move the cron earlier (e.g. 07:00 UTC) so the usual
@@ -1213,6 +1266,13 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     "KITCHEN RENO / RENO"). Impact: low.
 35. **Peak check, phase 2:** surface the post run's peak/length line in the job summary and the insights CSV, so a
     clipped or drifted post shows next to its numbers. Impact: low (reliability).
+
+36. **Insights, phase 2:** once the permission is on, add `first_views` / `first_reach` alongside `first_likes` (same
+    8-48 h rule) and a likes-per-1000-views column, so hooks can be judged on rate, not raw likes. Impact: medium
+    (makes the first real data immediately comparable).
+37. **Late-run guard (needs Mathew's OK: it changes when posts go out):** if a scheduled post run starts more than
+    ~8 h late, hold the video for the next evening slot instead of posting mid-morning (two daytime posts so far, 034
+    and 035). Impact: keeps posts in the evening window while Backlog #2 is decided.
 
 ## Tried and dropped
 
