@@ -9,8 +9,8 @@ writes one row per video with the video's category / title / hook from its spec 
 Every row also records when the Reel actually went live (from the media's `timestamp`, which needs no insights
 permission): post_utc, post_mel (Melbourne local time), late_h (hours after the 7:30pm Melbourne slot; GitHub's
 scheduler has started the post run up to ~16 h late), age_h (hours since posting when this fetch ran), and
-first_likes / first_age_h: the likes at the post's first fetch (usually ~12 h old), kept from the previous CSV on
-every later run. That makes posts comparable without hand-adjusting for post time and age.
+first_likes / first_age_h: the likes at the post's first fetch that is 8-48 h old (usually the ~12 h one), kept
+from the previous CSV on every later run. That makes posts comparable without hand-adjusting for post time and age.
 
 Env: IG_ACCESS_TOKEN, IG_USER_ID (same as publishing).
 Needs the insights permission on the token: instagram_business_manage_insights (Instagram login)
@@ -33,7 +33,8 @@ COLUMNS = ["slug", "category", "title", "hook", "posted", "media_id", "permalink
            "post_utc", "post_mel", "late_h", "age_h", "first_likes", "first_age_h"]
 MEL = ZoneInfo("Australia/Melbourne")
 SLOT = (19, 30)          # the intended post time, Melbourne local (post.yml's 08:30 UTC cron in daylight saving)
-FIRST_MAX_H = 48         # first_likes is only recorded for a post first seen younger than this (else left blank)
+FIRST_MIN_H = 8          # first_likes is the likes at the first fetch at least this old (a manual run right after
+FIRST_MAX_H = 48         # posting doesn't count) and younger than this (posts first seen older stay blank)
 
 
 def parse_ts(ts):
@@ -61,7 +62,7 @@ def timing(row, ts, now_dt, prev):
         row["age_h"] = round((now_dt - when).total_seconds() / 3600, 1)
     if prev.get("first_likes", "") != "":
         row["first_likes"], row["first_age_h"] = prev["first_likes"], prev.get("first_age_h", "")
-    elif row.get("likes", "") != "" and row.get("age_h", "") != "" and row["age_h"] < FIRST_MAX_H:
+    elif row.get("likes", "") != "" and row.get("age_h", "") != "" and FIRST_MIN_H <= row["age_h"] < FIRST_MAX_H:
         row["first_likes"], row["first_age_h"] = row["likes"], row["age_h"]
 
 
