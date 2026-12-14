@@ -11,6 +11,7 @@ Automated blueprint-style construction Reels for [@trueblueaussiebuilders](https
 | You | Monthly | Watch previews, merge the PR (= approval) |
 | GitHub (post.yml) | Tue + Fri 7:30pm Melbourne | Renders the next queued video, hosts it on GitHub Pages, posts it as a Reel, logs it in `posted.txt` |
 | GitHub (maintenance.yml) | Weekly | Checks the Instagram connection and refreshes the 60-day token |
+| GitHub (insights.yml) | Daily ~8am Melbourne | Pulls each Reel's numbers into `insights.csv` (see below) |
 
 ## One-time setup
 
@@ -123,6 +124,16 @@ Publishing (`publish/instagram.py`) retries transient Instagram errors, gives th
 Instagram fails to process it, and checks whether a failed publish call went live before retrying, so it never
 double-posts; post.yml logs any live Reel in posted.txt even if a later step failed, retrying the push if another
 workflow pushed first. Test the retry logic offline with `python tools/test_publish.py`.
+
+## insights.csv
+
+One row per posted Reel, rewritten daily by `publish/insights.py`: likes and comments always; views, reach, shares,
+saves and watch time once the token has the insights permission. Timing columns make posts comparable without
+hand-adjusting: `post_utc` / `post_mel` (when it actually went live, from the media's timestamp), `late_h` (hours after
+the 7:30pm Melbourne slot; GitHub's scheduler sometimes starts the post run hours late), `age_h` (post age at this
+fetch), and `first_likes` / `first_age_h` (likes at the post's first fetch, usually ~12 h old, kept on every later run;
+blank for posts first fetched after 48 h). The run's job summary lists the last 10 posts with these and warns when the
+latest post went out more than 2 h late.
 
 ## Rules for content
 - Typical Australian details only. Every caption says the engineer's design governs.
