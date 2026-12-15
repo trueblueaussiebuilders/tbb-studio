@@ -108,6 +108,7 @@ Detail callouts: `a = detail_open(ctx, k, (x0, y0, x1, y1), src=(x, y, r))` ... 
 "DETAIL A" box (plate, frame, title) that grows out of a dashed marker on the part at `src` with connector lines to
 it, and shrinks back as `k` falls; draw the contents between the two calls in the box's own coordinates (they zoom
 with it). `src=None` gives a plain fading inset. Use it for every new top-band detail.
+Dimension callouts: `dim_h(ctx, y, x1, x2, label, p, col)` / `dim_v(ctx, x, y1, y2, label, p, col)` animate on `p`: the line grows out from its centre, the end ticks snap on, and the label comes up on a dark plate (26px); a whole-number label (`"600"`, `"2400 TYP"`) counts up from zero as it appears. Give them ~0.6s (`prog(t, t0, 0.6)`), keep ~40px clear on the label side (left of a vertical one, above a horizontal one), and use numbers only for well-established typical figures (otherwise a word: `"TO DESIGN"`, `"GAP"`). `DIM_ANIM = False` in engine/blueprint.py restores the old look.
 Leader labels: call the engine's `label(ctx, p, col, tip, elbow, txt, anchor, a)` (28px on a dark plate) rather than
 copying one into the spec; `gone(t, t0)` fades a label out once it's no longer relevant.
 A full build ends with a peak check on the finished mp4: it prints the decoded audio peak and the audio/video lengths, and warns (GitHub `::warning::` in CI, never a failure) if the peak is over -1 dBFS or the lengths differ by more than 0.3s.

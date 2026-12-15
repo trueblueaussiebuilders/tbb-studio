@@ -266,7 +266,36 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   038 fire sprinklers takes the 032 form (a ceiling everyone has seen at work, a claim that contradicts what movies
   show: "they don't all go off at once").
 
+- 2026-12-15: no new data, and a missed post: GitHub never started the 12-14 08:30 UTC post run (still not queued at
+  00:51 UTC 12-15, 16 h late), so 036 sleeper retaining wall hasn't gone out, and the 12-14 21:17 UTC insights run is
+  also late (insights.csv is still from 12-14 09:30 UTC). The latest first-fetch likes add weight to Backlog #2/#37: the
+  two daytime posts both sit at 1 like (034 infrastructure at 8.7 h, 035 kitchen reno at 9.5 h), and 035 is a reno
+  topic, the category whose evening posts got 15-23 (017, 029). One pair can't separate topic from time of day, but a
+  reno post at 1 is the first sign that a ~11am post costs most of a post's first day. 031 steel beam joint kept
+  climbing after its first fetch (5 at 12 h -> 15 at ~119 h), the only post with real late growth so far.
+
 ## Changelog
+
+### 2026-12-15: Animated dimension callouts (engine `dim_h()` / `dim_v()`, `dim_text()`)
+- **What:** dimension lines used to draw from one end like any other line, with a 24px label straight on the
+  linework (hard to read over hatching: 036's "TO DESIGN" sat on the clay hatch). Now the line grows out from its
+  centre to both ends, the end ticks and obliques snap on as it arrives, and the label comes up on a dark plate at
+  26px. A whole-number label (`"600"`, `"2400 TYP"`, `"1200 mm"`) counts up from zero in tens as it appears, padded to its
+  final width so the monospace label never jitters; ranges, "~" figures and words are unchanged. The plate sits ~5px
+  clear of the line, so it also stays clear of a part ~40px away (036's hole edge; a 28px first try covered it).
+  Same call signature, no spec changes; `DIM_ANIM = False` in engine/blueprint.py restores the old look.
+- **Why:** the prompt's "animated dimension callouts" (visuals and motion, untried); dimensions are the most blueprint-
+  native device the channel has (31 specs use them), and they were the one piece of text without a plate. Backlog
+  area: visuals and motion (last 2026-12-12 wipe; the 12-13/12-14 runs were cover/audio and tooling).
+- **Checked:** before/after crops of 036 step 2 (label now readable on its plate, hole edge clear), a test card of
+  both helpers at p = 0.15..1 (centre growth, ticks, count-up 0 -> 600 / 2400 TYP), the real 036 mp4 at the dim moment.
+  tools/check.py: 036, 037, 038 clean; 028, 029, 032 clean; 001, 003, 004 report the same pre-existing errors as the
+  old engine (001/004's dims were already off the left edge at x 53/50). `--frames 3 15 27 35 40.5` builds of 036,
+  037, 038 fine. Full local build of 036 (next to post): 57.27s video / 57.22s audio, peak -1.8 dBFS (same as 12-14).
+- **First video:** 036-sleeper-retaining-wall (its "TO DESIGN" dim, step 2). 037 and 038 have no dimensions.
+- **Rule for new specs:** where a well-established typical figure exists (stud or batten spacing, a ceiling grid),
+  show it with a numeric dim so it counts up; otherwise a word. Never invent a precise figure for it.
+- **Files:** engine/blueprint.py, README.md.
 
 ### 2026-12-14: Post time, lateness and first-fetch likes in insights.csv (`publish/insights.py`)
 - **What:** every insights row now has `post_utc` / `post_mel` (when the Reel actually went live, from the media's
@@ -1184,6 +1213,8 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
    delay lands near 7:30pm, or trigger post.yml from an outside scheduler with workflow_dispatch. Impact: posts at
    the intended time; 12-05 notes: the ~8:40pm post (026) started as well as the best recent post, the ~10pm ones
    at a third of that.
+   2026-12-15: the 12-14 run never started at all (16 h overdue, nothing queued), so 036 missed its evening; this is
+   now costing whole posts, not just hours. Mathew notified.
 3. **Faster 3D rendering in the post build:** 015's render took ~9 min on the runner (2 cores); cache the static
    parts' layer between frames or render the 3D at a lower supersample when it's moving fast. Impact: reliability
    (posts land closer to 7:30pm, more headroom).
@@ -1281,3 +1312,7 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   each into the free band (90-990 x 800-1490) would enlarge most by only 0-15% (021 1.36x, 003 1.31x are the
   exceptions). Not worth the loop/end-card risk; the models looked small because the far parts and ground are faint,
   which the depth cue addresses instead. Revisit per video via `cfg["scale"]` when a model is clearly small.
+
+38. **Dimension callouts, phase 2:** a `dim_hot` flash (the dim's label pops orange once when its count lands) and
+    using dims in the 3D payoff (a dimension line drawn on the exploded model, e.g. a span). Judge phase 1 first on
+    036 and the next spec that shows a typical figure. Impact: low-medium.

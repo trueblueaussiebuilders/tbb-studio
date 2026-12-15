@@ -3,7 +3,7 @@
 A video spec module provides META, NARRATION, CAPTION and draw_section(ctx, t, tl).
 Everything here is shared so each new video only defines its own section drawing.
 """
-import math, os, random
+import math, os, random, re
 import cairo
 
 W, H, FPS = 1080, 1920, 30
@@ -162,21 +162,86 @@ def gone(t, t0, d=0.5):
     return 1 - clamp((t - t0) / d)
 
 
+# Animated dimension callouts (dim_v / dim_h). The dimension line grows out from its centre to both ends, the end
+# ticks snap on as it arrives, and the label comes up on a dark plate (like leader labels) at 26px; a whole-number
+# label ("600", "2400 TYP", "1200 mm") counts up from zero as it appears, so the drawing visibly "measures".
+# Used to be a line drawn from one end with a 24px label straight on the linework (hard to read over hatching).
+# DIM_ANIM = False restores the old look engine-wide.
+DIM_ANIM = True
+DIM_SIZE = 26          # was 24 with no plate; the plate stays ~5px clear of the line and of a part ~40px away
+DIM_GROW = 0.55          # fraction of p spent growing the line out from the centre
+_DIM_NUM = re.compile(r"^(\d{2,5})(\s.*)?$")
+
+
+def dim_text(label, k):
+    """The label as shown at count-up progress k (0..1): a whole-number label counts up from 0 (padded with leading
+    spaces to the final width, so the monospace label never jitters); anything else is returned unchanged."""
+    m = _DIM_NUM.match(label or "")
+    if not m or k >= 1: return label
+    n = m.group(1); v = int(n)
+    cur = int(round(v * ease(k)))
+    if v >= 200: cur = int(round(cur / 10.0)) * 10 if k < 0.999 else v     # count in tens: reads as measuring
+    return str(min(cur, v)).rjust(len(n)) + (m.group(2) or "")
+
+
+def _dim_label(ctx, label, x, y, p, col):
+    """Plate + label centred on (x, y) (baseline at y) in the current (possibly rotated) user space."""
+    a = clamp((p - DIM_GROW + 0.1) / 0.25)
+    if a <= 0 or not (label or "").strip(): return
+    k = clamp((p - DIM_GROW + 0.1) / (1.0 - DIM_GROW))
+    font(ctx, DIM_SIZE, True)
+    w = ctx.text_extents(label).x_advance
+    ph = round(DIM_SIZE * 1.2)
+    ctx.set_source_rgba(*BG, 0.92 * a); ctx.new_path()
+    ctx.rectangle(x - w / 2 - 6, y - round(DIM_SIZE * 0.36) - ph / 2, w + 12, ph); ctx.fill()
+    text(ctx, dim_text(label, k), x - w / 2, y, DIM_SIZE, col, alpha=a, bold=True)
+    ctx.new_path()
+
+
+def _dim_line(ctx, a, b, p, col):
+    """Dimension line a -> b growing out from its midpoint, with extension ticks and oblique slashes at the ends."""
+    g = ease(clamp(p / DIM_GROW))
+    if g <= 0: return
+    mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+    pa = (mx + (a[0] - mx) * g, my + (a[1] - my) * g)
+    pb = (mx + (b[0] - mx) * g, my + (b[1] - my) * g)
+    polyline(ctx, [(mx, my), pa], 1, col, 2); polyline(ctx, [(mx, my), pb], 1, col, 2)
+    tk = ease(clamp((p - DIM_GROW * 0.8) / 0.25))           # ticks snap on as the line reaches the ends
+    if tk <= 0: return
+    vert = abs(b[0] - a[0]) < abs(b[1] - a[1])
+    for x, y in (a, b):
+        e = 14 * tk
+        polyline(ctx, [(x - e, y), (x + e, y)] if vert else [(x, y - e), (x, y + e)], 1, col, 2)
+        s = 9 * tk
+        polyline(ctx, [(x - s, y + s), (x + s, y - s)], 1, col, 3)
+
+
 def dim_v(ctx, x, y1, y2, label, p, col=BLUE):
-    polyline(ctx, [(x, y1), (x, y2)], p, col, 2)
-    for y in (y1, y2):
-        polyline(ctx, [(x - 14, y), (x + 14, y)], p, col, 2)
-        polyline(ctx, [(x - 9, y + 9), (x + 9, y - 9)], p, col, 3)
-    ctx.save(); ctx.translate(x - 14, (y1 + y2) / 2); ctx.rotate(-math.pi / 2)
-    text(ctx, label, 0, 0, 24, col, alpha=clamp(p * 2 - 1), bold=True, anchor="c"); ctx.restore()
+    if not DIM_ANIM:
+        polyline(ctx, [(x, y1), (x, y2)], p, col, 2)
+        for y in (y1, y2):
+            polyline(ctx, [(x - 14, y), (x + 14, y)], p, col, 2)
+            polyline(ctx, [(x - 9, y + 9), (x + 9, y - 9)], p, col, 3)
+        ctx.save(); ctx.translate(x - 14, (y1 + y2) / 2); ctx.rotate(-math.pi / 2)
+        text(ctx, label, 0, 0, 24, col, alpha=clamp(p * 2 - 1), bold=True, anchor="c"); ctx.restore()
+        return
+    if p <= 0: return
+    _dim_line(ctx, (x, y1), (x, y2), p, col)
+    ctx.save(); ctx.translate(x - 11, (y1 + y2) / 2); ctx.rotate(-math.pi / 2)
+    _dim_label(ctx, label, 0, 0, p, col); ctx.restore()
 
 
 def dim_h(ctx, y, x1, x2, label, p, col=BLUE):
-    polyline(ctx, [(x1, y), (x2, y)], p, col, 2)
-    for x in (x1, x2):
-        polyline(ctx, [(x, y - 14), (x, y + 14)], p, col, 2)
-        polyline(ctx, [(x - 9, y + 9), (x + 9, y - 9)], p, col, 3)
-    text(ctx, label, (x1 + x2) / 2, y - 14, 24, col, alpha=clamp(p * 2 - 1), bold=True, anchor="c")
+    if not DIM_ANIM:
+        polyline(ctx, [(x1, y), (x2, y)], p, col, 2)
+        for x in (x1, x2):
+            polyline(ctx, [(x, y - 14), (x, y + 14)], p, col, 2)
+            polyline(ctx, [(x - 9, y + 9), (x + 9, y - 9)], p, col, 3)
+        text(ctx, label, (x1 + x2) / 2, y - 14, 24, col, alpha=clamp(p * 2 - 1), bold=True, anchor="c")
+        return
+    if p <= 0: return
+    _dim_line(ctx, (x1, y), (x2, y), p, col)
+    _dim_label(ctx, label, (x1 + x2) / 2, y - 11, p, col)
 
 
 def earth_hatch(ctx, x1, y1, x2, y2, col, alpha=0.35, reveal=1.0):
