@@ -16,7 +16,7 @@ META = {
     "hook_start": 0.55,                # frame 0: slab, wall frames and bracing in; the trusses still to come
     "hook_hot": [2],                   # hook callout: the steel wall frames
     "hook_tag": "STEEL WALL FRAMES",   # hook tag: names the callout parts on the model
-    "xray": {"after_step": 5, "upto": 4, "hot": [4]},       # trusses on, no battens yet
+    "xray": {"after_step": 5, "upto": 4, "hot": [4], "tag": "STEEL TRUSSES"},       # trusses on, no battens yet
     "focus": {1: (540, 805, 1.0), 6: (540, 805, 1.0)},       # detail A / B sit in the top band
     "steps": [
         ("ROLL FORMED", "A machine rolls coated steel strip into studs, punched and cut to the plan."),

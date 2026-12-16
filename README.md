@@ -37,7 +37,10 @@ videos/002-tilt-up-panel/spec.py    # META (on-screen text), NARRATION (voice li
 ```
 Optional: `model3d()` (3D model for the hook, result and cover; the hook starts it half built, change with
 `META["hook_start"] = 0.3` etc.; `1.0` starts it finished, for claims about the last thing built) and `META["xray"] = {"after_step": 4, "upto": 12, "hot": [5, 6]}`
-(a 3D "built so far" interlude at the end of that step; see IMPROVEMENTS.md).
+(a 3D "built so far" interlude at the end of that step; see IMPROVEMENTS.md). The interlude's orange (`hot`) parts get
+an orange leader + tag naming them (the hook tag's plate, placed automatically clear of the model); set the words with
+`"tag": "STEEL TRUSSES"` in the xray dict (2-3 words, up to ~16 characters; without it the tag is the step's title),
+`"tag": False` drops it, `XRAY_TAG = False` in engine/blueprint.py turns it off engine-wide.
 In the result, the 3D model rebuilds start to finish in build order (about 1.5s) before orbiting finished;
 turn that off per video with `META["replay"] = False`. Then the exploded view: every build order lifts apart (later
 orders higher, so each hidden layer shows), holds, and settles back just before the end card (the camera pulls back

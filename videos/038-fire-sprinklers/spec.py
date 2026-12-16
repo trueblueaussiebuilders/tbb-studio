@@ -16,7 +16,7 @@ META = {
     "hook_start": 1.0,                 # frame 0: the finished ceiling (the claim is about the heads, the last thing in)
     "hook_hot": [7],                   # hook callout: the sprinkler heads
     "hook_tag": "SPRINKLER HEADS",     # hook tag: names the callout parts on the model
-    "xray": {"after_step": 4, "upto": 4, "hot": [3, 4]},   # pipes full and drops in; ceiling and heads still to come
+    "xray": {"after_step": 4, "upto": 4, "hot": [3, 4], "tag": "PIPES + DROPS"},   # pipes full and drops in; ceiling and heads still to come
     "focus": {7: (540, 805, 1.0), 8: (540, 805, 1.0)},   # detail A spans the ceiling space; step 8 labels span the room
     "steps": [
         ("HANGERS", "Anchors go into the slab above. Threaded rods drop down for the pipes."),

@@ -16,7 +16,7 @@ META = {
     "hook_start": 0.6,                 # frame 0: piles, brackets and bearers in; the floor still to come
     "hook_hot": [1],                   # hook callout: the screw piles
     "hook_tag": "STEEL SCREW PILES",   # hook tag: names the callout parts on the model
-    "xray": {"after_step": 3, "upto": 1, "hot": [1]},       # every pile wound down, nothing on top yet
+    "xray": {"after_step": 3, "upto": 1, "hot": [1], "tag": "PILES WOUND IN"},       # every pile wound down, nothing on top yet
     "focus": {3: (540, 805, 1.0)},                             # detail A + the gauge span the drawing
     "steps": [
         ("SET OUT", "Pile positions are set out from the house plan and pegged."),

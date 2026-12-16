@@ -287,6 +287,7 @@ def frame_issues(recs, M, cover=False):
             out.append(("WARN", "3d-small", f"3D model is small ({x1 - x0}x{y1 - y0}px)", [m.box]))
         for a in txt:
             if a.s == M.get("hook_tag", "").strip().upper(): continue   # the hook tag sits on its own plate over the model
+            if a.s and a.s == bp.xray_tag_words(M): continue             # ... and so does the x-ray tag
             if lens and a.s == f"x{bp.LENS_MAG:g}": continue              # the lens's own zoom badge sits on its ring
             ax0, ay0, ax1, ay1 = [int(v) for v in a.box]
             ax0, ay0 = max(ax0, 0), max(ay0, 0)

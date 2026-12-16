@@ -488,11 +488,11 @@ HOOK_TAG_BOTTOM = 1520   # the tag plate stays above this (the Reels caption/UI 
 HOOK_TAG_X = (90, 930)   # ... and inside these (the Reels buttons sit over the right edge)
 
 
-def _hot_faces(spec, cam, parts=None):
+def _hot_faces(spec, cam, parts=None, hl=None):
     """Screen points (part index, face index, (x, y)) of the camera-facing faces of the hook's callout parts
-    (in `parts`, default the finished model)."""
+    (or of the parts `hl` picks) in `parts` (default the finished model)."""
     from engine import three_d as td
-    hl = hook_hot(spec)
+    hl = hl or hook_hot(spec)
     parts = _model(spec)[0] if parts is None else parts
     out = []
     for pi, p in enumerate(parts):
@@ -980,6 +980,93 @@ def _xray_amount(spec, tl, t):
     return min(ease((t - w[0]) / 0.3), ease((w[1] - t) / 0.3)), w
 
 
+def xray_view(spec, xw, t):
+    """(cy, yaw, pitch, scale_mul) of the x-ray interlude's orbiting camera at time t (window xw)."""
+    cfg, xc = _model(spec)[1], spec.META["xray"]
+    u = clamp((t - xw[0]) / (xw[1] - xw[0]))
+    return cfg.get("cy_result", 820), cfg["yaw"] + 30 - 45 * ease(u), cfg.get("pitch", 18) + 6, xc.get("scale", 0.92)
+
+
+def _xray_cam(spec, xw, t):
+    from engine import three_d as td
+    cfg = _model(spec)[1]
+    cy, yaw, pitch, sm = xray_view(spec, xw, t)
+    return td.Camera(cfg["target"], yaw, pitch, cfg["dist"], cfg["scale"] * sm, 540, cy)
+
+
+# X-ray tag: the interlude's orange parts get a leader + tag naming them (e.g. "STEEL TRUSSES"), the same plate as the
+# hook tag, so the mid-video 3D shot reads with the sound off. META["xray"]["tag"] sets the words; without it the tag
+# is the title of the step the interlude follows; "tag": False drops it. XRAY_TAG = False turns it off engine-wide.
+XRAY_TAG = True
+XRAY_TAG_IN = 0.4        # s after the interlude opens (the scan line has passed) before the tag comes up
+XRAY_TAG_Y = (430, 1214)  # the plate stays under the "3D // BUILT SO FAR" label and above the progress ticks
+
+
+def xray_tag_text(spec): return xray_tag_words(spec.META)
+
+
+def xray_tag_words(M):
+    """The x-ray tag's words for a META dict ("" for none)."""
+    xc = M.get("xray") or {}
+    tag = xc.get("tag")
+    if not XRAY_TAG or tag is False or not xc.get("hot"): return ""
+    if not tag:
+        k, steps = xc.get("after_step", 0), M.get("steps", [])
+        tag = steps[k - 1][0] if 1 <= k <= len(steps) else ""
+    return str(tag).strip().upper()
+
+
+def xray_tag_layout(spec, tl, ctx):
+    """Where the x-ray tag goes, worked out once per timeline: clear of the model (built parts and ghosts) over the
+    whole orbit, with the shortest leader to a visible face of the orange parts. None if there's no tag or no room."""
+    w = xray_window(spec, tl)
+    key = w
+    c = getattr(spec, "_xray_tag_cache", None)
+    if c and c[0] == key: return c[1]
+    L = None
+    tag = xray_tag_text(spec) if w else ""
+    if tag:
+        import numpy as np
+        xc = spec.META["xray"]
+        hot = set(xc.get("hot", []))
+        hl = lambda p: not p.base and p.order in hot
+        parts = _model(spec)[0]
+        solid = [p for p in parts if not p.base and p.order <= xc["upto"]]
+        ts = list(np.linspace(w[0] + XRAY_TAG_IN, w[1] - 0.3, 5))
+        tm = ts[len(ts) // 2]
+        cam = _xray_cam(spec, w, tm)
+        rgb = _model_layer(spec, 0, 0, highlight=hl, parts=solid, cam=cam)[1]
+        faces = []
+        for pi, fi, (x, y) in _hot_faces(spec, cam, parts=parts, hl=lambda p: hl(p) and p.order <= xc["upto"]):
+            xi, yi = int(round(x)), int(round(y))
+            if 0 <= xi < W and 0 <= yi < H and rgb[yi, xi, 0] > rgb[yi, xi, 2] + 25:
+                faces.append((pi, fi, x, y))
+        for keep in ([p for p in parts if not p.base], solid):      # clear of the ghosts too if there's room
+            mask = np.zeros((H, W), bool)
+            for t in ts:
+                mask = mask | _model_layer(spec, 0, 0, parts=keep, cam=_xray_cam(spec, w, t))[0]
+            L = _place_tag(ctx, tag, mask, faces, *XRAY_TAG_Y)
+            if L: break
+    spec._xray_tag_cache = (key, L)
+    return L
+
+
+def draw_xray_tag(ctx, spec, tl, t, xw, alpha=1.0):
+    """The x-ray tag: fades up (with a small pop) once the interlude is open, its leader tracking the same face
+    of the orange parts as the model orbits."""
+    k = clamp((t - xw[0] - XRAY_TAG_IN) / 0.3)
+    a = alpha * k
+    if a <= 0.01: return
+    L = xray_tag_layout(spec, tl, ctx)
+    if not L: return
+    from engine import three_d as td
+    cam = _xray_cam(spec, xw, t)
+    part = _model(spec)[0][L["pi"]]
+    vv = [cam.view(part.v[i]) for i in td.FACES[L["fi"]]]
+    ax, ay = cam.proj(tuple(sum(v[j] for v in vv) / 4 for j in range(3)))
+    _draw_tag(ctx, L, ax, ay, a, pop=math.sin(math.pi * clamp((t - xw[0] - XRAY_TAG_IN) / 0.5)))
+
+
 def replay_window(spec, tl):
     """Build replay in the result: the 3D model rebuilds from the ground up in build order (a quick timelapse
     recap of every step), then keeps orbiting finished. Opt out per spec with META["replay"] = False.
@@ -1371,11 +1458,11 @@ def draw_frame(spec, tl, t):
     if kx > 0:
         # x-ray interlude: the 3D model so far, current work in orange, the rest as faint ghosts, orbiting
         cfg, xc = m3[1], M["xray"]
-        u = (t - xw[0]) / (xw[1] - xw[0])
         hot = set(xc.get("hot", []))
-        _draw3d(ctx, spec, cfg.get("cy_result", 820), cfg["yaw"] + 30 - 45 * ease(u), alpha=kx_a,
-                pitch=cfg.get("pitch", 18) + 6, scale_mul=xc.get("scale", 0.92), highlight=lambda p: p.order in hot,
+        xcy, xyaw, xpitch, xsm = xray_view(spec, xw, t)
+        _draw3d(ctx, spec, xcy, xyaw, alpha=kx_a, pitch=xpitch, scale_mul=xsm, highlight=lambda p: p.order in hot,
                 ghost=lambda p: not p.base and p.order > xc["upto"])
+        draw_xray_tag(ctx, spec, tl, t, xw, alpha=kx_a)       # names the orange parts (sound-off)
         text(ctx, "3D  //  BUILT SO FAR", 90, 385, 24, BLUE, alpha=0.9 * clamp(2 * kx - 1), bold=True, spacing=2)
     elif k3 > 0 and not (t >= tl.end0 and end_model_on(spec)):   # the end card carries the model on from here
         ke = explode_amount(spec, tl, t)               # exploded view after the replay (every layer at once)

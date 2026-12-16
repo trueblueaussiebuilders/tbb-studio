@@ -274,7 +274,40 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   reno post at 1 is the first sign that a ~11am post costs most of a post's first day. 031 steel beam joint kept
   climbing after its first fetch (5 at 12 h -> 15 at ~119 h), the only post with real late growth so far.
 
+- 2026-12-16: still likes only (insights permission not enabled). The scheduler is now the biggest problem: the 12-14
+  08:30 UTC post run only started at 05:25 UTC 12-15 (~21 h late), so 036 sleeper retaining wall went out at 4:31pm
+  Tuesday (insights.csv shows its `late_h` as -3.0 because it's measured against that day's slot; it was really ~21 h
+  late), and the 12-15 run still hadn't started at 00:51 UTC 12-16, so 037 hasn't posted yet. First-fetch likes for
+  the off-slot posts: 034 1 (8.7 h), 035 1 (9.5 h), 036 7 (9.9 h, a late-afternoon post). 036 is the best of the
+  three and a civil topic (civil's evening posts got 2-19), which fits the "backyard thing people own + claim about
+  it" form (029, 032, 033), but the evening-vs-daytime comparison is still mixed up with topic. 039 steel house frame
+  takes the same form to a residential slot ("this house frame started as a roll of steel").
+
 ## Changelog
+
+### 2026-12-16: X-ray tag: the mid-video 3D interlude names its orange parts (engine `draw_xray_tag()`, `XRAY_TAG`)
+- **What:** the "3D // BUILT SO FAR" interlude used to show the model so far with the step's parts edged in orange
+  and nothing saying what they were (038's pipes and drops were thin orange lines in a blue ceiling). Now ~0.4s after
+  the scan line opens it, an orange leader + tag (the hook tag's plate, 32px) pops up beside the orange parts and its
+  leader tracks the same face while the model orbits; the closing scan line wipes it away. The engine places it
+  automatically (clear of the built parts and the ghosts over the whole orbit, under the 3D label and above the
+  progress ticks, shortest leader to a visible orange face). `META["xray"]["tag"]` sets the words; without it the tag
+  is the title of the step the interlude follows; `"tag": False` drops it; `XRAY_TAG = False` engine-wide.
+  tools/check.py treats the x-ray tag like the hook tag (its own plate may sit on the ground plate).
+- **Why:** Backlog #21 phase 2 (the x-ray tag part). The interlude is the mid-video pattern interrupt, and most
+  people watch with the sound off: the hook already names its parts on the model, the interlude didn't. Backlog area:
+  visuals / highlights on the part being described (the last few runs were dims, insights tooling, cover + audio).
+- **Checked:** before/after frames of 037, 038 and 039 at the interlude (tag reads at phone size and points at the
+  orange parts: "PILES WOUND IN", "PIPES + DROPS", "STEEL TRUSSES"); 039 and 038 across the whole window (fade-in
+  with a small pop, leader tracks the face as the model turns, wiped out by the scan line, never over the structure).
+  Every one of the 29 specs with an x-ray builds and finds a spot for its tag. tools/check.py --queue clean;
+  `--frames 3 15 27 35 40.5` of 037, 038, 039 and 001, 010, 020, 030 fine. Full local build of 037 (next to post):
+  50.70s video / 50.71s audio, peak -1.9 dBFS; the x-ray frame pulled from the mp4 shows the tag.
+- **First video:** 037-screw-piles (next to post). Tags set by hand on 037, 038, 039.
+- **Rule for new specs:** add `"tag"` to every new `xray` dict: 2-3 words naming the orange parts as they stand
+  ("PILES WOUND IN"), not the step's verb.
+- **Files:** engine/blueprint.py, tools/check.py, README.md, videos/037-screw-piles, videos/038-fire-sprinklers,
+  videos/039-steel-house-frame.
 
 ### 2026-12-16 (content): 039 steel house frame
 - Elevation of one wall panel (residential; a house frame people assume is sawn timber, with a claim about the thing on
@@ -1268,8 +1301,8 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     Impact: low-medium.
 19. **Depth cue, phase 3:** per-pixel (not per-part) fog for very long parts (022's deck, 024's trench); the contact
     shadow shipped 2026-12-09. Impact: low.
-21. **Hook tag, phase 2:** show the tag on the cover too (it reads at full size, maybe not at grid size), and let
-    the x-ray interlude tag the step's orange parts the same way (e.g. "FIRST FLIGHT SEATED"). Impact: low-medium.
+21. **Hook tag, phase 3:** show the tag on the cover too (it reads at full size, maybe not at grid size). The x-ray
+    tag shipped 2026-12-16. Impact: low-medium.
 23. **Very short results (under ~4.2s of voice):** even with the result budget (shipped 2026-12-10) the exploded view
     gets under 1.5s there (4.0s -> 1.15s). Option: when the explode would be under 1.5s, add up to 0.6s of held
     picture after the result line (music only), or write result lines of 12+ words. Impact: low; check how many
@@ -1319,6 +1352,12 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 37. **Late-run guard (needs Mathew's OK: it changes when posts go out):** if a scheduled post run starts more than
     ~8 h late, hold the video for the next evening slot instead of posting mid-morning (two daytime posts so far, 034
     and 035). Impact: keeps posts in the evening window while Backlog #2 is decided.
+39. **late_h for a run that slips past midnight:** insights.csv measures lateness against the post day's 7:30pm
+    slot, so 036 (12-14 run, posted 4:31pm 12-15) shows -3.0 instead of ~21 h late. Measure against the latest slot
+    at or before the post time when the post run was a scheduled one (keep "early" only for manual runs). Impact: low
+    (honest lateness numbers for Backlog #2).
+40. **X-ray tag, phase 2:** a soft "tick" sound as the tag pops (the hook tag lands with the punchline thump; the
+    x-ray only has its scan sound). Impact: low.
 
 ## Tried and dropped
 
