@@ -276,6 +276,21 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-12-16 (content): 039 steel house frame
+- Elevation of one wall panel (residential; a house frame people assume is sawn timber, with a claim about the thing on
+  screen: "this house frame started as a roll of steel"): a coil feeds strip through a roll former, a blade cuts
+  punched studs off the line while Detail A (grows out of the roller exit, top-left band) bends a flat strip into a
+  lipped C with web / flange / lip named. The panel is built (plates, studs dropping in one by one, a "600 TYP" stud
+  dim counting up, noggings, a "W1" panel tag), lands on the slab as it draws in, and masonry anchors go down. Two
+  strap braces draw on slack and pull tight with a tensioner, a steel truss lands with brackets, a cable threads the
+  punched holes (Detail B: grommet snaps into a hole, cable passes), the bond wire runs to an earth electrode while the
+  whole frame pulses orange, plasterboard slides across ("WON'T ROT" stamp). Result: "ROLLED, NOT SAWN."
+- 3D: a single-storey frame on a slab: four walls + an internal wall at 600 centres (window opening with lintel in the
+  front), X strap bracing, gable trusses at 1200 with webs, battens on the front slope. Hook starts at 0.55 (walls and
+  bracing in), callout + tag "STEEL WALL FRAMES"; x-ray after step 5 with the trusses hot. yaw 32 / pitch 22 / scale
+  1.7. Caption names AS/NZS 4600 and the NASH standard only as the standards that cover light gauge steel framing,
+  and keeps the earthing point general ("as the wiring rules require for a metal frame").
+
 ### 2026-12-15: Animated dimension callouts (engine `dim_h()` / `dim_v()`, `dim_text()`)
 - **What:** dimension lines used to draw from one end like any other line, with a 24px label straight on the
   linework (hard to read over hatching: 036's "TO DESIGN" sat on the clay hatch). Now the line grows out from its
