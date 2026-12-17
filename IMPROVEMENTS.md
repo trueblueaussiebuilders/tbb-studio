@@ -283,8 +283,9 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   it" form (029, 032, 033), but the evening-vs-daytime comparison is still mixed up with topic. 039 steel house frame
   takes the same form to a residential slot ("this house frame started as a roll of steel").
 
-- 2026-12-17: no new data (the 12-16 21:17 UTC insights run hadn't started by 01:15 UTC 12-17, so insights.csv is
-  still from 12-16 09:29 UTC; still likes only). Scheduler drift again: the 12-16 08:30 UTC post run started at 19:01
+- 2026-12-17: still likes only (the 12-16 21:17 UTC insights run landed at 01:46 UTC 12-17). New: 037 screw piles
+  first-fetch 6 likes (21.9 h, a ~2:50pm post), 036 sleeper wall at 12 (from 7), 038 fire sprinklers 0 at 6.6 h (a
+  ~6:10am post). Scheduler drift again: the 12-16 08:30 UTC post run started at 19:01
   UTC, so 038 fire sprinklers went out at ~6am Thursday, the fourth off-evening post in five days (034 ~11am, 035 ~11am,
   036 ~4:30pm, 038 ~6am; only 037 at ~2:50pm on 12-16 was a catch-up run). Until Backlog #2/#37 is decided, the
   first-fetch likes of 034-038 can't be compared with the evening posts. 040 tram track tests Backlog #7 with a local
