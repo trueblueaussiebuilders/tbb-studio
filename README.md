@@ -66,7 +66,7 @@ The end card keeps the finished model on screen and moves it back to the hook's 
 smoothly into frame 0 ("FOLLOW FOR MORE" sits above it); turn that off with `META["end_model"] = False`.
 Every video gets a synthesised music bed ducked under the voice plus light sound effects (`engine/audio.py`);
 turn them off per video with `META["music"] = False` / `META["sfx"] = False` (the build replay's rising "tock" per part
-with `META["replay_sfx"] = False`).
+with `META["replay_sfx"] = False`, the x-ray tag's tick with `META["xray_tag_sfx"] = False`).
 `META["hook_hot"]`: the build orders (ints) or part kinds (strings) the hook's claim is about, e.g. `[3]` or
 `["steel"]`. Those parts glow orange on the 3D model from frame 0 of the hook (flashing with the punchline), on the
 cover, and as the end card loops back; set it on every new video with a model.
@@ -113,7 +113,10 @@ it, and shrinks back as `k` falls; draw the contents between the two calls in th
 with it). `src=None` gives a plain fading inset. Use it for every new top-band detail.
 Dimension callouts: `dim_h(ctx, y, x1, x2, label, p, col)` / `dim_v(ctx, x, y1, y2, label, p, col)` animate on `p`: the line grows out from its centre, the end ticks snap on, and the label comes up on a dark plate (26px); a whole-number label (`"600"`, `"2400 TYP"`) counts up from zero as it appears. Give them ~0.6s (`prog(t, t0, 0.6)`), keep ~40px clear on the label side (left of a vertical one, above a horizontal one), and use numbers only for well-established typical figures (otherwise a word: `"TO DESIGN"`, `"GAP"`). `DIM_ANIM = False` in engine/blueprint.py restores the old look.
 Leader labels: call the engine's `label(ctx, p, col, tip, elbow, txt, anchor, a)` (28px on a dark plate) rather than
-copying one into the spec; `gone(t, t0)` fades a label out once it's no longer relevant.
+copying one into the spec; `gone(t, t0)` fades a label out once it's no longer relevant. The engine's `text()` clears
+cairo's current point after drawing, so an `arc()` / `line_to()` right after a label no longer draws a stray line from
+the end of the text. Keep every `ctx.save()` in a spec paired with a `ctx.restore()` on every path (including an early
+`return`): a leaked save leaves the section camera's zoom and clip on, and the step panel renders zoomed and cut off.
 A full build ends with a peak check on the finished mp4: it prints the decoded audio peak and the audio/video lengths, and warns (GitHub `::warning::` in CI, never a failure) if the peak is over -1 dBFS or the lengths differ by more than 0.3s.
 Then add `002-tilt-up-panel` to `queue.txt`. Shared look, panels, timing and end card live in `engine/blueprint.py`.
 

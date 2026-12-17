@@ -283,7 +283,57 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   it" form (029, 032, 033), but the evening-vs-daytime comparison is still mixed up with topic. 039 steel house frame
   takes the same form to a residential slot ("this house frame started as a roll of steel").
 
+- 2026-12-17: no new data (the 12-16 21:17 UTC insights run hadn't started by 01:15 UTC 12-17, so insights.csv is
+  still from 12-16 09:29 UTC; still likes only). Scheduler drift again: the 12-16 08:30 UTC post run started at 19:01
+  UTC, so 038 fire sprinklers went out at ~6am Thursday, the fourth off-evening post in five days (034 ~11am, 035 ~11am,
+  036 ~4:30pm, 038 ~6am; only 037 at ~2:50pm on 12-16 was a catch-up run). Until Backlog #2/#37 is decided, the
+  first-fetch likes of 034-038 can't be compared with the evening posts. 040 tram track tests Backlog #7 with a local
+  angle (something Melbourne people ride over every day, with a claim about the thing on screen: "this tram track sits
+  in a rubber boot"), and 041 window replacement gives reno an everyday-house "you've seen this, here's why" claim
+  (Backlog #32: "the silicone isn't what keeps the rain out").
+
 ## Changelog
+
+### 2026-12-17: Stray-path fix in the engine's `text()`, and a tick when the x-ray tag pops (`TEXT_NEW_PATH`, `xray_tag_tick()`)
+- **What:** (1) `text()` now clears cairo's current point after drawing (`ctx.new_path()`), so a spec's next `arc()` or
+  `line_to()` after a label can no longer join it with a stray line. A before/after render of all 41 specs (11 frames +
+  cover each, 492 images) changed in exactly 6 frames, all of them real glitches now gone: 005 Super-T bridge had an
+  orange line from a girder joint to the end of "SUPER-T GIRDER" through most of its steps (21-36.5s), and 028 bridge
+  expansion joint had a white line from the wheel hub to the end of "ROAD SURFACE". Nothing else moved by a pixel.
+  `TEXT_NEW_PATH = False` in engine/blueprint.py restores the old behaviour. (2) The x-ray interlude's tag now lands
+  with a soft tick (the build replay's woody knock, pitched at E6 on top of the x-ray shimmer's C major arpeggio, at
+  the same level as the replay ticks), 0.12s after it starts to fade up, so the mid-video pattern interrupt has the
+  same "lands with a sound" feel as the hook tag's thump. Only when the video has an x-ray tag and the engine found a
+  spot for it; `META["xray_tag_sfx"] = False` per video, `XRAY_TAG_TICK = False` in engine/audio.py engine-wide.
+- **Why:** Backlog #26 (reliability: removes a whole class of drawing glitches that only a manual look used to catch,
+  two of which went out in posted videos) and #40 (audio). Both small, so shipped together; the last three runs were
+  visuals, visuals and insights tooling.
+- **Checked:** pixel diff of every spec before/after (above); the 6 changed frames looked at side by side. The tick:
+  `sfx()` with and without it differs only at 21.82-21.98s on 039 (x-ray 21.3-23.5s), peak 0.59 vs the shimmer's 0.72
+  and the punchline thump's 1.13, so the effects' normalisation (set by the thump) is unchanged. tools/check.py
+  --queue clean (039, 040, 041); `--frames 3 15 27 35 40.5` of all three fine. Full local build of 039 (next to post): 55.53s
+  video / 55.45s audio, peak -1.9 dBFS; the frame at the tick (28.55s) shows the "STEEL TRUSSES" tag up, and the
+  spectrum shows the tick's click right after the shimmer. 040 and 041 checked again with their real voice timings
+  (hook 2.8s / 3.4s, 46.0s / 53.3s long).
+- **First video:** 039-steel-house-frame (next to post) gets both; 005/028 are already posted.
+- **Files:** engine/blueprint.py, engine/audio.py, README.md.
+
+### 2026-12-17 (content): 040 tram track, 041 window replacement
+- 040 (infrastructure): cross section across an embedded tram track: the old track and road dug out (bucket passes,
+  formation line), crushed rock base with a plate compactor, reo on chairs, grooved rails lowered in their rubber boots
+  (Detail A: rail head, groove and boot named), tie bars + supports with a "1435 GAUGE" dim counting up, a thermite weld
+  (Detail B: mould, crucible pour, glowing weld), the slab poured left to right round the boots, then a tram's wheels
+  land with the flange in the groove and a "QUIETER" stamp. Result: "SET IN RUBBER." 3D: a 9 m length of track slab
+  (road either side, base, reo mesh, rails in boots, tie bars, welds, slab poured round the boots); hook callout on the
+  boots ("RUBBER BOOT"), x-ray after step 5 with the tie bars hot. Caption keeps the boot's purpose general (noise,
+  vibration, stray current) and names standard gauge as the only figure.
+- 041 (reno): vertical section through a window in a weatherboard wall (outside on the left): old window out and
+  architraves off, rotten sill trimmer replaced, sill flashing turned up at the back (Detail A: from outside, turned up
+  at the ends), new double-glazed window lands on packers and is fixed, head flashing tucked up under the wrap with
+  water drops running off its drip, weatherboards patched back over the flashings, sealant beads with a "BACKUP ONLY"
+  stamp, architraves back on while drops run out over the sill flashing. Result: "LAPPED, NOT GLUED." 3D: the wall from
+  outside (frame, wrap, flashings, window, weatherboards lapping), finished on frame 0 with the flashings hot
+  ("FLASHINGS"); x-ray after step 5 with the head flashing hot.
 
 ### 2026-12-16: X-ray tag: the mid-video 3D interlude names its orange parts (engine `draw_xray_tag()`, `XRAY_TAG`)
 - **What:** the "3D // BUILT SO FAR" interlude used to show the model so far with the step's parts edged in orange
@@ -1277,7 +1327,9 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
    (a bridge or road people use daily) with a surprise claim, or try a "you drive over this every day" framing.
    028 bridge expansion joint (posted 2026-12-06) tried this ("this bridge grows in summer", a road bridge people
    drive onto) and still started slowly (3 likes at ~12 h): 4 of 4 infrastructure posts at the bottom. Next: lead
-   with a number or a safety angle, or post infrastructure less often if views confirm it. Impact: lifts the weakest slot in the rotation.
+   with a number or a safety angle, or post infrastructure less often if views confirm it. 2026-12-17: 040 tram track
+   tries a local angle (Melbourne trams, a claim about the thing on screen); if it lifts the slot, follow with other
+   things people ride or walk on daily (a station platform, a level crossing removal, a footbridge). Impact: lifts the weakest slot in the rotation.
 8. **Save / comment prompt on the end card.** Needs Mathew's OK first: the current content rule is that the end card
    says only "Follow for more". Impact: saves and comments.
 9. **"Wrong vs right" / "Spot the defect" format** as a second series. Impact: shares; needs insights first.
@@ -1312,10 +1364,6 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 25. **Post-day health check:** a small step at the end of post.yml (or the insights run) that confirms yesterday's
     media id is a real numeric id with a permalink, and warns if posted.txt holds an `unknown-` id or the queue has
     fewer than 3 days left. Impact: reliability; catches problems a day earlier.
-26. **Stray-path fix at the source:** cairo's `show_text` leaves a current point, so a spec `ctx.arc()` /
-    `line_to()` after a label draws a stray line (008's wedge, 030's first-draft diagonal). Simplest fix: have the
-    engine's `text()` call `ctx.new_path()` after drawing (check no spec relies on the point), or a probe in
-    tools/check.py. Impact: reliability; removes a whole class of drawing glitches.
 27. **Detail box, phase 2:** move the remaining hand-built insets of unposted videos onto `detail_open()` (030's
     "ALONG THE STREET" with `src=None`), and give the connectors a short draw-on instead of fading with the box.
     Impact: low (consistency).
@@ -1356,8 +1404,13 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     slot, so 036 (12-14 run, posted 4:31pm 12-15) shows -3.0 instead of ~21 h late. Measure against the latest slot
     at or before the post time when the post run was a scheduled one (keep "early" only for manual runs). Impact: low
     (honest lateness numbers for Backlog #2).
-40. **X-ray tag, phase 2:** a soft "tick" sound as the tag pops (the hook tag lands with the punchline thump; the
-    x-ray only has its scan sound). Impact: low.
+41. **check.py: save/restore probe.** A leaked `ctx.save()` in a spec's `draw_section` (040's first draft: a save
+    before a detail box's early return) leaves the section camera's zoom and clip on, and check.py reported it as 79
+    "runs off the left edge" errors on the step panel. A direct probe (draw the section on a scratch context inside a
+    save/translate and check the matrix comes back) would name the cause in one line. Impact: low (reliability, faster
+    fixes when writing specs).
+42. **Shared `drops()` helper:** 041 animates water drops running along a path (over a head flashing, out over a sill
+    flashing). Move it into the engine for every waterproofing, drainage, gutter or stormwater topic. Impact: low.
 
 ## Tried and dropped
 

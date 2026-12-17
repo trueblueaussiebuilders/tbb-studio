@@ -62,6 +62,9 @@ def font(ctx, size, bold=False):
     ctx.set_font_size(size)
 
 
+TEXT_NEW_PATH = True
+
+
 def text(ctx, s, x, y, size, col, alpha=1.0, bold=False, anchor="l", spacing=0.0, chars=None):
     font(ctx, size, bold)
     if chars is not None: s = s[:chars]
@@ -78,6 +81,9 @@ def text(ctx, s, x, y, size, col, alpha=1.0, bold=False, anchor="l", spacing=0.0
             ctx.move_to(x, y); ctx.show_text(c); x += w
     else:
         ctx.move_to(x, y); ctx.show_text(s)
+    # show_text leaves a current point at the end of the text, so a spec's next arc() / line_to() after a label
+    # used to join it with a stray line (008's wedge, 030's diagonal). Clear it here (TEXT_NEW_PATH = False: old way).
+    if TEXT_NEW_PATH: ctx.new_path()
 
 
 def wrap(ctx, s, size, maxw, bold=False):

@@ -4,8 +4,8 @@ mix(voice_track, tim, spec) returns the final narration track with:
   * a soft music bed: warm additive pad chords (vi-IV-I-V), a plucked arpeggio, and from step 1 a soft kick
     on every beat. It's ducked under the voice (about -20 dB when speaking) and fades out over the end card.
   * light sound effects on what the viewer sees change: a thump when the hook punchline pops in, a soft
-    whoosh at each new step, a shimmer when the 3D x-ray interlude opens, a soft rising "tock" as each build
-    order lands in the result's 3D replay, a two-note chime on the end card.
+    whoosh at each new step, a shimmer when the 3D x-ray interlude opens (and a tick as its tag pops up), a soft
+    rising "tock" as each build order lands in the result's 3D replay, a two-note chime on the end card.
 
 Opt out per video with META["music"] = False (or META["sfx"] = False for effects only).
 Everything is deterministic, so a rebuild sounds the same.
@@ -164,6 +164,23 @@ def replay_ticks(tl, spec):
     return out
 
 
+XRAY_TAG_TICK = True     # a soft tick as the x-ray tag pops (META["xray_tag_sfx"] = False turns it off per video)
+XRAY_TAG_NOTE = 88       # E6: sits on top of the x-ray shimmer's C major arpeggio, an octave above its last note
+
+
+def xray_tag_tick(tl, spec):
+    """Time of the x-ray tag's pop (engine/blueprint.py draw_xray_tag: it fades up over 0.3s from XRAY_TAG_IN after the
+    interlude opens, the pop peaking ~0.25s in), or None if the video has no x-ray tag or the engine found no room."""
+    from engine import blueprint as bp
+    if not XRAY_TAG_TICK or spec.META.get("xray_tag_sfx", True) is False: return None
+    w = bp.xray_window(spec, tl)
+    if not w or not bp.xray_tag_text(spec): return None
+    import cairo
+    ctx = cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 8, 8))      # only used to measure the tag's text
+    if not bp.xray_tag_layout(spec, tl, ctx): return None
+    return w[0] + bp.XRAY_TAG_IN + 0.12
+
+
 def _rms(x):
     return float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) if len(x) else 0.0
 
@@ -212,6 +229,8 @@ def sfx(n, sr, tim, spec):
     if hasattr(spec, "model3d"):
         w = bp.xray_window(spec, tl)
         if w: _add(out, int(w[0] * sr), _shimmer(sr) * 0.5)                           # x-ray interlude opens
+        tx = xray_tag_tick(tl, spec)
+        if tx is not None: _add(out, int(tx * sr), _tick(sr, XRAY_TAG_NOTE) * 0.5)    # x-ray tag pops up
         if bp.wipe_on(spec) and M.get("scan_sfx", True) is not False:                  # result: scan line wipe to 3D
             _add(out, int((tl.res0 + bp.result_3d_at(spec, tl)) * sr), _scan(sr) * 0.35)
         if M.get("replay_sfx", True) is not False:
