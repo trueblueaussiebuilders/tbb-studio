@@ -2,12 +2,21 @@ name: Post next video
 
 on:
   schedule:
-    # Daily at 08:30 UTC = 7:30pm Melbourne/Sydney in daylight saving (6:30pm in winter), 4:30pm Perth. GitHub may run it a bit late.
-    - cron: "30 8 * * *"
+    # Posts go out at 7:30pm Melbourne and at no other time (tools/slot.py). GitHub starts scheduled runs anywhere
+    # from minutes to a day late, so the run starts several times through the afternoon: the first one that gets
+    # going (no more than 5 h before 7:30pm) builds the video and holds it until 7:30pm; the rest find the day's post
+    # already out or on its way and stop (one may show as cancelled while it waits behind the held run). Runs that
+    # start more than 15 min after 7:30pm never post: the video waits for the next evening.
+    # UTC times; Melbourne is UTC+11 in daylight saving (7:30pm = 08:30 UTC) and UTC+10 in winter (09:30 UTC).
+    - cron: "47 3 * * *"
+    - cron: "17 5 * * *"
+    - cron: "47 6 * * *"
+    - cron: "17 7 * * *"
+    - cron: "17 8 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Build and host the video but don't post to Instagram"
+        description: "Build and host the video but don't post to Instagram (a real run waits for 7:30pm Melbourne)"
         type: boolean
         default: true
 
@@ -32,8 +41,15 @@ jobs:
           ref: main   # latest queue/posted state, not the commit the run was triggered on
 
       - id: pick
-        name: Pick next video from queue
+        name: Pick next video from queue (if this run is the one for tonight's 7:30pm slot)
         run: |
+          if [ "${{ github.event.inputs.dry_run }}" != "true" ]; then
+            gate="$(python3 tools/slot.py start)"
+            if [ "$gate" != "go" ]; then
+              echo "${gate#skip: }" >> "$GITHUB_STEP_SUMMARY"
+              echo "slug=" >> "$GITHUB_OUTPUT"; echo "file=" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          fi
           slug="$(python3 tools/next.py)"
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
           echo "file=${slug}-${{ github.run_id }}.mp4" >> "$GITHUB_OUTPUT"
@@ -97,10 +113,12 @@ jobs:
   publish:
     needs: [build, host]
     runs-on: ubuntu-latest
+    timeout-minutes: 340   # a run that starts early holds here until 7:30pm (at most ~5 h)
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
 
       - uses: actions/download-artifact@v4
         with:
@@ -118,8 +136,18 @@ jobs:
           done
           echo "::error::Video never became available at $url"; exit 1
 
-      - name: Post to Instagram
+      - name: Hold until 7:30pm Melbourne
+        id: hold
         if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: |
+          gate="$(python3 tools/slot.py hold)"
+          if [ "$gate" = "post" ]; then echo "post=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "post=false" >> "$GITHUB_OUTPUT"
+          echo "::warning::Not posted: ${gate#skip: }"
+          echo "Not posted: ${gate#skip: }" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post to Instagram
+        if: ${{ github.event.inputs.dry_run != 'true' && steps.hold.outputs.post == 'true' }}
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
