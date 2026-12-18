@@ -298,11 +298,29 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   off-evening post in a row (034 ~11am, 035 ~11am, 036 ~4:30pm, 037 ~2:50pm, 038 ~6am, 039 ~2:20am). First-fetch likes of the
   off-slot posts: 034 1, 035 1, 036 7 (12 now), 037 6, 038 2, 039 1 (9.2 h). All six sit below the evening posts with
   the same form (029 15, 032 22, 033 13), and the two night/early-morning posts are the lowest, which is the clearest
-  sign yet that the posting hour is now costing more than the topic: Backlog #2/#37 need Mathew's decision. 036 (a
+  sign yet that the posting hour is now costing more than the topic: Mathew decided the same day: posts go out at 7:30pm only (Changelog 2026-12-18). 036 (a
   backyard wall, 4:30pm) is still the best off-slot post; 042 stormwater pit keeps that "thing in your street + claim
   about it" form for the next civil slot.
 
 ## Changelog
+
+### 2026-12-18: Posts go out at 7:30pm Melbourne only (`tools/slot.py`, post.yml)
+- **What:** Mathew: "Only post at 7:30pm." post.yml now starts five times through the afternoon (03:47, 05:17,
+  06:47, 07:17, 08:17 UTC; 2:47-7:17pm in daylight saving, 1:47-6:17pm in winter). The first run that starts no
+  more than 5 h before 7:30pm builds and hosts the video, then the publish job holds until 7:30:00pm Melbourne
+  (`tools/slot.py hold`, DST-aware via the tz database) and re-reads posted.txt from the latest main before posting.
+  Every other run that day stops in its first step ("already posted for the ... slot"), or waits behind the held run
+  in the `post` concurrency group (a newer pending run cancels the older pending one, so a cancelled post run is
+  normal now). A run that would publish more than 15 min after 7:30pm doesn't post: the video waits for the next
+  evening's slot (a skipped day beats a 2am post). Dry runs skip the slot gate. The publish job has a 340 min limit.
+- **Why:** six posts in a row went out between 6am and 4:30pm or at 2:23am because GitHub started the single
+  08:30 UTC run 6-21 h late, and those posts got 1-7 first-fetch likes against 13-22 for evening posts. Replaces
+  Backlog #2 and #37.
+- **Checked:** `python tools/test_slot.py`: 14 cases (summer and winter slots, early/late starts, the 039 2:23am case,
+  7:44 vs 7:46pm publish, already posted today) all pass; `slot.py` read the latest posted.txt from origin/main and
+  returned "wait" at 5pm. A workflow_dispatch dry run of the new post.yml passed (build 10m36s, hosted, run 50235364359).
+- **First video:** 040-tram-track, tonight 18 Dec at 7:30pm.
+- **Files:** .github/workflows/post.yml, tools/slot.py, tools/test_slot.py, README.md.
 
 ### 2026-12-18: "Up next" pulse: the next step's part lights up on the ghost before the step ends (engine `next_mask()`, `NEXT_PULSE`)
 - **What:** in the last 1.0s of every step (2.6s or longer), the linework the next step is about to draw lights up
@@ -1346,18 +1364,11 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
    API says `(#10) Application does not have permission`. Add `instagram_manage_insights` to the Meta app, generate a
    new Page token for the account with it ticked, and update the IG_ACCESS_TOKEN secret. Impact: unlocks every
    data-driven decision below.
-2. **Post time has drifted to ~10pm, and the 12-12 and 12-13 runs both started ~15.5 hours late (Mathew's OK
-   needed: it touches the schedule).** The 12-12 08:30 UTC run started at 00:20 UTC 12-13 (034 posted ~11:25am Sunday)
-   and the 12-13 run at 23:56 UTC (035 posted ~11:02am Monday). insights.csv now logs `late_h` per post and the
-   insights run warns on a late post, so the drift is measured from here on. Options: trigger post.yml from an outside scheduler (or a Claude scheduled task) with
-   workflow_dispatch at 08:30 UTC, keep the GitHub cron as a fallback, and have post.yml skip a scheduled run that
-   starts more than ~6h late when that day's post is already out. GitHub starts the 08:30 UTC
-   cron 40 min to 2.5 h late (12-01..12-03: ~2h25 late). Options: move the cron earlier (e.g. 07:00 UTC) so the usual
-   delay lands near 7:30pm, or trigger post.yml from an outside scheduler with workflow_dispatch. Impact: posts at
-   the intended time; 12-05 notes: the ~8:40pm post (026) started as well as the best recent post, the ~10pm ones
-   at a third of that.
-   2026-12-15: the 12-14 run never started at all (16 h overdue, nothing queued), so 036 missed its evening; this is
-   now costing whole posts, not just hours. Mathew notified.
+2. **Watch the 7:30pm slot (shipped 2026-12-18, Mathew: "only post at 7:30pm").** Check each post's `late_h` in
+   insights.csv (should be ~0.0-0.1) and the post runs: a day with no post and a "Not posted: ... past the 7:30pm
+   slot" warning means every scheduled start that day came after ~7:15pm. If that happens more than once a week, add
+   an outside trigger (a Claude scheduled task dispatching post.yml at ~6:45pm Melbourne; the slot gate makes it
+   safe). Never post outside the slot. Impact: keeps every post at 7:30pm.
 3. **Faster 3D rendering in the post build:** 015's render took ~9 min on the runner (2 cores); cache the static
    parts' layer between frames or render the 3D at a lower supersample when it's moving fast. Impact: reliability
    (posts land closer to 7:30pm, more headroom).
@@ -1440,9 +1451,6 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 36. **Insights, phase 2:** once the permission is on, add `first_views` / `first_reach` alongside `first_likes` (same
     8-48 h rule) and a likes-per-1000-views column, so hooks can be judged on rate, not raw likes. Impact: medium
     (makes the first real data immediately comparable).
-37. **Late-run guard (needs Mathew's OK: it changes when posts go out):** if a scheduled post run starts more than
-    ~8 h late, hold the video for the next evening slot instead of posting mid-morning (two daytime posts so far, 034
-    and 035). Impact: keeps posts in the evening window while Backlog #2 is decided.
 39. **late_h for a run that slips past midnight:** insights.csv measures lateness against the post day's 7:30pm
     slot, so 036 (12-14 run, posted 4:31pm 12-15) shows -3.0 instead of ~21 h late. Measure against the latest slot
     at or before the post time when the post run was a scheduled one (keep "early" only for manual runs). Impact: low
@@ -1458,10 +1466,6 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 43. **Up-next pulse, phase 2:** keep moving tools out of the pulse (040's plate compactor lights up at the end of
     step 1) by keeping only the next step's pixels that are also in the finished ghost, and give the focus camera a
     small early glide toward the pulse when the next step's work is off-screen at the current zoom. Impact: low.
-44. **Late-start notice to Mathew (no schedule change):** when a scheduled post run starts more than ~4 h late, the
-    insights summary already warns; also open a GitHub issue (or email) the same day so the evidence for Backlog #2/#37
-    reaches him without opening Actions. 039 went out at 2:23am (run started 6.7 h late). Impact: gets the schedule
-    decision made sooner.
 
 ## Tried and dropped
 

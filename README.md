@@ -9,7 +9,7 @@ Automated blueprint-style construction Reels for [@trueblueaussiebuilders](https
 | Claude | Monthly | Writes the next batch of videos (`videos/<slug>/spec.py`), adds them to `queue.txt`, opens a PR |
 | GitHub (preview.yml) | On every PR | Renders the new videos with the production voice, comments a download link |
 | You | Monthly | Watch previews, merge the PR (= approval) |
-| GitHub (post.yml) | Tue + Fri 7:30pm Melbourne | Renders the next queued video, hosts it on GitHub Pages, posts it as a Reel, logs it in `posted.txt` |
+| GitHub (post.yml) | Daily, 7:30pm Melbourne only | Starts several times through the afternoon; the first run renders the next queued video, hosts it on GitHub Pages, holds until 7:30pm, posts it as a Reel and logs it in `posted.txt` (`tools/slot.py`) |
 | GitHub (maintenance.yml) | Weekly | Checks the Instagram connection and refreshes the 60-day token |
 | GitHub (insights.yml) | Daily ~8am Melbourne | Pulls each Reel's numbers into `insights.csv` (see below) |
 
@@ -138,6 +138,12 @@ Publishing (`publish/instagram.py`) retries transient Instagram errors, gives th
 Instagram fails to process it, and checks whether a failed publish call went live before retrying, so it never
 double-posts; post.yml logs any live Reel in posted.txt even if a later step failed, retrying the push if another
 workflow pushed first. Test the retry logic offline with `python tools/test_publish.py`.
+
+Posting time: posts go out at 7:30pm Melbourne and never at any other time. GitHub starts scheduled runs late (up to
+a day), so post.yml is scheduled five times between ~2:45pm and ~7:15pm; the first run that starts within 5 h of
+7:30pm builds the video and holds it until 7:30pm, the others stop or wait behind it (a cancelled post run is normal).
+A run that can't publish by 7:45pm doesn't post, and the video goes the next evening. Rules and thresholds:
+`tools/slot.py` (`LATE_MAX`, `EARLY_MAX`); test them offline with `python tools/test_slot.py`.
 
 ## insights.csv
 
