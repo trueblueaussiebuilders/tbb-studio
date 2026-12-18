@@ -293,7 +293,51 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   in a rubber boot"), and 041 window replacement gives reno an everyday-house "you've seen this, here's why" claim
   (Backlog #32: "the silicone isn't what keeps the rain out").
 
+- 2026-12-18: still likes only (insights permission not enabled). The scheduler drift goes on: the 12-17 08:30 UTC
+  post run started at 15:14 UTC (6.7 h late), so 039 steel house frame went out at 2:23am Friday, the sixth
+  off-evening post in a row (034 ~11am, 035 ~11am, 036 ~4:30pm, 037 ~2:50pm, 038 ~6am, 039 ~2:20am). First-fetch likes of the
+  off-slot posts: 034 1, 035 1, 036 7 (12 now), 037 6, 038 2, 039 1 (9.2 h). All six sit below the evening posts with
+  the same form (029 15, 032 22, 033 13), and the two night/early-morning posts are the lowest, which is the clearest
+  sign yet that the posting hour is now costing more than the topic: Backlog #2/#37 need Mathew's decision. 036 (a
+  backyard wall, 4:30pm) is still the best off-slot post; 042 stormwater pit keeps that "thing in your street + claim
+  about it" form for the next civil slot.
+
 ## Changelog
+
+### 2026-12-18: "Up next" pulse: the next step's part lights up on the ghost before the step ends (engine `next_mask()`, `NEXT_PULSE`)
+- **What:** in the last 1.0s of every step (2.6s or longer), the linework the next step is about to draw lights up
+  once in bright blue (peak 0.62 alpha against the ghost's 0.18, a sin^1.5 swell that's gone as the step ends) under the
+  live drawing, so it only shows where nothing is built yet. Each step now ends on a "coming up" cue instead of a
+  still frame (the labels finish typing ~2.4s into a step, so the last 1.5-3s of most steps had nothing new), and the
+  eye is already on the spot when the next step starts. Found automatically: the engine renders the next step near its
+  end with labels, text, stamps, dims and detail boxes stubbed out, keeps the orange pixels and thickens them by 2px
+  (cached per video and timeline, one extra render per step). No spec changes. `META["next_pulse"] = False` per video,
+  `NEXT_PULSE = False` engine-wide.
+- **Why:** Backlog #24 (ghost phase 2), and the B3 review of 040/041: on a phone, the back half of a long step is the
+  most static stretch of the video (e.g. 040 step 8 runs 6.6s with its labels done by ~2.4s). Area: hook and
+  retention / pattern interrupts (the last runs were reliability + audio, visuals, visuals).
+- **Checked:** before/after frames 0.5s before each step's end for 040, 041 and 042 (7 per video): the pulse picks out
+  the right part every time (040: reo, rails, tie bar, slab line, tram wheels; 041: sill flashing, window, head
+  flashing, architraves; 042: bedding, pit, pipe, lintel + lid, road layers), never covers a label, and nothing else
+  moved. One quirk logged as Backlog #43: a tool still on screen at the end of a step (040's compactor) lights up too.
+  tools/check.py --queue clean (040, 041, 042); `--frames 3 15 27 35 40.5` of all three fine. Full local build of 040
+  (next to post, real voice timings): 46.07s video / 45.99s audio, peak -1.8 dBFS; the frame pulled from the mp4 at
+  14.24s shows the rails lit up on the ghost at the end of the reinforcement step.
+- **First video:** 040-tram-track (posts tonight), then every video.
+- **Files:** engine/blueprint.py, README.md.
+
+### 2026-12-18 (content): 042 stormwater pit
+- Section across the road edge through a side entry pit (civil; a street drain everyone has walked past, with a claim
+  about the thing on screen: "this kerb gap hides a concrete pit"): pit hole and falling pipe trench dug (bucket
+  passes, "TO DESIGN" depth dim), bedding trimmed to the pipe's fall, a precast pit lowered in on chains, the pipe slid
+  in through the pit wall (Detail A: the hole grouted round the pipe), backfill in three layers with a plate compactor,
+  lintel over the kerb opening and lid, channel + road base + asphalt + footpath, then first rain: streaks over the
+  road, drops along the gutter, into the pit and away down the pipe, "RAIN ONLY" stamp. Result: "ONLY RAIN DOWN HERE."
+- 3D: the street edge cut through the middle of the pit (a 3D section: the cut face reads like the 2D drawing), pit
+  hot with the "CONCRETE PIT" tag, the half pipe running out under the road in an open trench; x-ray after step 4 with
+  the pipe hot ("PIPE TO FALL"). yaw -60 / pitch 26 / scale 2.8. Caption keeps sizes, depths and grades to the
+  council standards and the designer, and says stormwater is kept separate from the sewer and usually ends up in a
+  creek, river or the sea.
 
 ### 2026-12-17: Stray-path fix in the engine's `text()`, and a tick when the x-ray tag pops (`TEXT_NEW_PATH`, `xray_tag_tick()`)
 - **What:** (1) `text()` now clears cairo's current point after drawing (`ctx.new_path()`), so a spec's next `arc()` or
@@ -1360,8 +1404,6 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     gets under 1.5s there (4.0s -> 1.15s). Option: when the explode would be under 1.5s, add up to 0.6s of held
     picture after the result line (music only), or write result lines of 12+ words. Impact: low; check how many
     specs it affects first.
-24. **Ghost, phase 2:** a faint pulse on the ghost of the part the *next* step builds, in the last second of each
-    step (a visual "coming up next"). Try only if the ghost itself doesn't hurt clarity. Impact: low-medium.
 25. **Post-day health check:** a small step at the end of post.yml (or the insights run) that confirms yesterday's
     media id is a real numeric id with a permalink, and warns if posted.txt holds an `unknown-` id or the queue has
     fewer than 3 days left. Impact: reliability; catches problems a day earlier.
@@ -1412,6 +1454,14 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     fixes when writing specs).
 42. **Shared `drops()` helper:** 041 animates water drops running along a path (over a head flashing, out over a sill
     flashing). Move it into the engine for every waterproofing, drainage, gutter or stormwater topic. Impact: low.
+
+43. **Up-next pulse, phase 2:** keep moving tools out of the pulse (040's plate compactor lights up at the end of
+    step 1) by keeping only the next step's pixels that are also in the finished ghost, and give the focus camera a
+    small early glide toward the pulse when the next step's work is off-screen at the current zoom. Impact: low.
+44. **Late-start notice to Mathew (no schedule change):** when a scheduled post run starts more than ~4 h late, the
+    insights summary already warns; also open a GitHub issue (or email) the same day so the evidence for Backlog #2/#37
+    reaches him without opening Actions. 039 went out at 2:23am (run started 6.7 h late). Impact: gets the schedule
+    decision made sooner.
 
 ## Tried and dropped
 

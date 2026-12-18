@@ -943,12 +943,89 @@ def _ghost(ctx, spec, tl, t):
     ctx.set_source_rgba(*BLUE, a); ctx.mask_surface(m[0], 0, 0)
 
 
+# "Up next" pulse (ghost, phase 2): in the last moments of each step, the ghost of the part the NEXT step builds
+# lights up once (brighter blue, a soft glow), so every step ends on a visual "coming up" cue instead of a still
+# frame, and the eye is already on the right spot when the next step starts. Found automatically: the next step's
+# orange linework near its end (labels, text, stamps, dimensions and detail boxes left out). Drawn under the live
+# drawing, so it only shows where nothing is built yet. META["next_pulse"] = False turns it off for one video,
+# NEXT_PULSE = False engine-wide.
+NEXT_PULSE = True
+NEXT_PULSE_LEAD = 1.0      # s before the step ends that the pulse starts (it peaks halfway, gone as the step ends)
+NEXT_PULSE_ALPHA = 0.62    # peak alpha of the lit-up ghost (the ghost itself sits at GHOST_ALPHA = 0.18)
+NEXT_PULSE_MIN_STEP = 2.6  # s: steps shorter than this get no pulse (it would crowd the step's own labels)
+NEXT_PULSE_MIN_PX = 150    # the next step must have at least this many orange px of linework
+
+
+def next_mask(spec, tl, i):
+    """A8 mask of the linework step i draws (its orange parts near the step's end, no labels, text, stamps, dims or
+    detail boxes), slightly thickened; None if there's too little. Cached per video and timeline."""
+    key = (tl.hook, tuple(tl.tim["steps"]))
+    cache = getattr(spec, "_next_cache", None)
+    if not cache or cache[0] != key:
+        cache = (key, {}); spec._next_cache = cache
+    if i in cache[1]: return cache[1][i]
+    import numpy as np
+    import cairo as _cairo                      # the real module (tools/check.py swaps this module's `cairo`)
+    noop = lambda *a, **k: None
+    stubs = {n: noop for n in ("text", "label", "leader", "stamp", "dim_v", "dim_h")}
+    stubs["detail_open"] = lambda *a, **k: 0.0
+    g, sv = globals(), vars(spec)
+    saved_g = {n: g[n] for n in stubs}
+    saved_s = {n: sv[n] for n in stubs if n in sv}
+    mask = None
+    try:
+        for n, f in stubs.items(): g[n] = f
+        for n in saved_s: setattr(spec, n, stubs[n])
+        s = _cairo.ImageSurface(_cairo.FORMAT_ARGB32, W, H)
+        spec.draw_section(_cairo.Context(s), tl.step_end(i) - 0.12, tl)
+        s.flush()
+        a = np.frombuffer(s.get_data(), np.uint8).reshape(H, s.get_stride() // 4, 4)[:, :W]
+        b, gg, r, al = (a[..., k].astype(np.int16) for k in range(4))          # premultiplied BGRA
+        m = (al > 120) & (r > 0.8 * al) & (gg > 0.35 * al) & (gg < 0.75 * al) & (b < 0.35 * al)
+        if int(m.sum()) >= NEXT_PULSE_MIN_PX:
+            d = m.copy()                                                         # thicken by 2px: reads as a glow
+            for dy, dx in ((-2, 0), (2, 0), (0, -2), (0, 2), (-1, -1), (1, 1), (-1, 1), (1, -1)):
+                d |= np.roll(np.roll(m, dy, 0), dx, 1)
+            stride = _cairo.ImageSurface.format_stride_for_width(_cairo.FORMAT_A8, W)
+            buf = np.zeros((H, stride), np.uint8); buf[:, :W] = np.where(d, 255, 0).astype(np.uint8)
+            mask = (_cairo.ImageSurface.create_for_data(memoryview(buf), _cairo.FORMAT_A8, W, H, stride), buf)
+    except Exception as e:                      # a spec that can't be drawn this way just gets no pulse
+        print(f"next pulse: skipped step {i} ({e})")
+    finally:
+        for n, f in saved_g.items(): g[n] = f
+        for n, f in saved_s.items(): setattr(spec, n, f)
+    cache[1][i] = mask
+    return mask
+
+
+def next_pulse_amount(spec, tl, t):
+    """(step about to start, 0..1 strength) of the "up next" pulse at time t, or (None, 0)."""
+    if not NEXT_PULSE or spec.META.get("next_pulse", True) is False: return None, 0.0
+    if ghost_alpha(spec, tl, t) <= 0: return None, 0.0
+    for i in range(1, tl.n):
+        e = tl.step_end(i)
+        if e - NEXT_PULSE_LEAD <= t < e:
+            if tl.tim["steps"][i - 1] < NEXT_PULSE_MIN_STEP: return None, 0.0
+            k = (t - (e - NEXT_PULSE_LEAD)) / NEXT_PULSE_LEAD
+            return i + 1, math.sin(math.pi * k) ** 1.5
+    return None, 0.0
+
+
+def _next_pulse(ctx, spec, tl, t):
+    i, k = next_pulse_amount(spec, tl, t)
+    if not i or k <= 0.01: return
+    m = next_mask(spec, tl, i)
+    if not m: return
+    ctx.set_source_rgba(*mix(BLUE, WHITE, 0.3), NEXT_PULSE_ALPHA * k); ctx.mask_surface(m[0], 0, 0)
+
+
 def _section(ctx, spec, tl, t):
     """spec.draw_section with the camera applied (slow drift + auto focus on each step's work), over the faint
-    blueprint ghost of the finished drawing."""
+    blueprint ghost of the finished drawing (and the "up next" pulse at the end of each step)."""
     fx, fy, z = section_camera(spec, tl, t)
     if z == 1.0 and (fx, fy) == DRIFT_FOCUS:
         _ghost(ctx, spec, tl, t)
+        _next_pulse(ctx, spec, tl, t)
         spec.draw_section(ctx, t, tl); return
     cx, cy = DRIFT_FOCUS
     ctx.save()
@@ -956,6 +1033,7 @@ def _section(ctx, spec, tl, t):
     ctx.rectangle(x0, y0, x1 - x0, y1 - y0); ctx.clip()
     ctx.translate(cx, cy); ctx.scale(z, z); ctx.translate(-fx, -fy)
     _ghost(ctx, spec, tl, t)
+    _next_pulse(ctx, spec, tl, t)
     spec.draw_section(ctx, t, tl)
     ctx.restore()
 

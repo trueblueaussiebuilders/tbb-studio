@@ -107,6 +107,13 @@ Blueprint ghost: during the steps the finished drawing (linework only, no labels
 under the live drawing, so step 1 starts on a full blueprint and each step fills in part of it. The engine renders
 it once from `draw_section` just before the result; keep anything that shouldn't be in it (a moving tool, a stamp)
 gone by then. `META["ghost"] = False` turns it off for one video.
+"Up next" pulse: in the last second of each step (steps of 2.6s or more), the linework the next step draws lights up
+once in bright blue under the live drawing, so each step ends on a "coming up" cue and the eye is already on the spot
+when the next step starts. Automatic: the engine takes the next step's orange linework near its end (labels, text,
+stamps, dims and detail boxes left out), so draw each step's parts in `tl.col(step, t)` as usual. Anything still
+orange at the end of a step (a tool like a compactor) shows in the pulse too, so fade tools out before the step ends
+if they shouldn't. `META["next_pulse"] = False` turns it off for one video (`NEXT_PULSE = False` in engine/blueprint.py
+engine-wide).
 Detail callouts: `a = detail_open(ctx, k, (x0, y0, x1, y1), src=(x, y, r))` ... `detail_close(ctx, a)` draws a
 "DETAIL A" box (plate, frame, title) that grows out of a dashed marker on the part at `src` with connector lines to
 it, and shrinks back as `k` falls; draw the contents between the two calls in the box's own coordinates (they zoom
