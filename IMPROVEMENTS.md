@@ -302,7 +302,44 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   backyard wall, 4:30pm) is still the best off-slot post; 042 stormwater pit keeps that "thing in your street + claim
   about it" form for the next civil slot.
 
+- 2026-12-19: no new data and a missed day: the first day of the 7:30pm-only slot (12-18) posted nothing. GitHub
+  started the three afternoon post runs left after the change (06:47, 07:17, 08:17 UTC) at 13:23, 13:49 and 15:00 UTC,
+  6.5 h late (12:23-2:00am Melbourne), so every one skipped as past the slot and 040 tram track is still waiting.
+  The scheduler has now been 3-21 h late every day for a week (insights' 21:17 UTC run too: 00:28-15:25 UTC), so the
+  scheduled runs can't be trusted to land in the afternoon; the post relay (Changelog 2026-12-19) takes the start
+  time out of the scheduler's hands. Likes unchanged in shape: 039 steel house frame (2:23am post) 1 at 33 h, the
+  lowest residential post; the six off-evening posts 034-039 still sit at 1-12 against 13-22 for evening posts with
+  the same form.
+
 ## Changelog
+
+### 2026-12-19: Post relay: the 7:30pm post run is started by workflow_dispatch, not by GitHub's scheduler (`relay.yml`, `tools/slot.py relay`)
+- **What:** every post run that finishes without an error (posted, or skipped as too early, too late or already
+  posted) now starts a new workflow, `relay.yml`. The relay works out the next open slot from the latest posted.txt
+  (`relay_target()`: 5:30pm Melbourne, `RELAY_LEAD` 2 h before 7:30pm; tomorrow's if today's is posted or under
+  `RELAY_CUTOFF` 20 min away), waits for it in four legs of up to 345 min (GitHub's job limit is 6 h), then starts
+  post.yml with `dry_run=false` through the API. If the target is still ahead after the last leg it starts itself
+  again instead. Dispatched runs start within seconds, so the post run builds at ~5:30pm, holds and posts at 7:30pm
+  as designed (the slot gate in `slot.py` is unchanged). One relay at a time (`post-relay` concurrency, newest
+  wins; they all compute the same target). A failed post run doesn't relay, so a broken build can't loop; the five
+  scheduled starts stay as the backup that restarts the chain. post.yml gained `actions: write` and a final `relay`
+  job (skipped on dry runs). `relay.yml` has a *test* input: no wait, and the post run it starts is a dry run.
+- **Why:** B1 health check. The 7:30pm-only slot (shipped 12-18) missed its first day: GitHub started the 12-18
+  afternoon runs 6.5 h late (12:23-2:00am), so all three skipped and 040 never posted. Scheduled runs have been
+  3-21 h late every day this week, so adding more cron times wouldn't fix it. Replaces Backlog #2's "outside
+  trigger" idea without needing anything outside the repo. Area: reliability (last runs: hook/retention, visuals).
+- **Checked:** `python tools/test_slot.py`: 25 cases pass (the 14 slot cases plus 9 relay cases: late-night cron
+  run, 2:23am, 3pm, 6pm with the target passed, 7:15pm, right after a post, across the April DST change, winter).
+  `slot.py relay` against the live posted.txt: "Sat 19 Dec 17:30 Melbourne". Leg wait arithmetic checked in bash
+  (short wait, capped wait, past target). Live test: relay run 50421577787 (test mode) planned, passed all four
+  legs and started post run 50421736657 as a dry run (start log shows `dry="true"`), which built 040 in full with
+  the production voice (46.07s video / 45.99s audio, peak -1.8 dBFS, same as yesterday's local build), hosted it,
+  and skipped its own `relay` job as a dry run should. Engine untouched, so the queued videos render as before.
+- **Not yet seen live:** the first real chain starts when today's first scheduled post run finishes. If that run
+  is late again (after ~7:15pm), it skips and the relay posts 040 at 7:30pm Sunday; from then on it should be daily.
+- **First video:** 040-tram-track (tonight if a scheduled run lands in time, otherwise Sunday 20 Dec 7:30pm).
+- **Files:** .github/workflows/relay.yml (new), .github/workflows/post.yml, tools/slot.py, tools/test_slot.py,
+  README.md.
 
 ### 2026-12-18: Posts go out at 7:30pm Melbourne only (`tools/slot.py`, post.yml)
 - **What:** Mathew: "Only post at 7:30pm." post.yml now starts five times through the afternoon (03:47, 05:17,
@@ -1364,11 +1401,11 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
    API says `(#10) Application does not have permission`. Add `instagram_manage_insights` to the Meta app, generate a
    new Page token for the account with it ticked, and update the IG_ACCESS_TOKEN secret. Impact: unlocks every
    data-driven decision below.
-2. **Watch the 7:30pm slot (shipped 2026-12-18, Mathew: "only post at 7:30pm").** Check each post's `late_h` in
-   insights.csv (should be ~0.0-0.1) and the post runs: a day with no post and a "Not posted: ... past the 7:30pm
-   slot" warning means every scheduled start that day came after ~7:15pm. If that happens more than once a week, add
-   an outside trigger (a Claude scheduled task dispatching post.yml at ~6:45pm Melbourne; the slot gate makes it
-   safe). Never post outside the slot. Impact: keeps every post at 7:30pm.
+2. **Watch the relay for a week (shipped 2026-12-19).** Each day should show one "Post relay" run that starts a
+   post run at ~5:30pm Melbourne, and insights.csv `late_h` should be ~0.0-0.1. If a day is missed, look for a
+   failed post run (a failure stops the chain until the next scheduled run restarts it). If the chain breaks often,
+   add a retry: after a failed build, one more relay attempt at 6:15pm (needs a retry counter so it can't loop).
+   Impact: keeps every post at 7:30pm.
 3. **Faster 3D rendering in the post build:** 015's render took ~9 min on the runner (2 cores); cache the static
    parts' layer between frames or render the 3D at a lower supersample when it's moving fast. Impact: reliability
    (posts land closer to 7:30pm, more headroom).
