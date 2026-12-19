@@ -9,7 +9,7 @@ Automated blueprint-style construction Reels for [@trueblueaussiebuilders](https
 | Claude | Monthly | Writes the next batch of videos (`videos/<slug>/spec.py`), adds them to `queue.txt`, opens a PR |
 | GitHub (preview.yml) | On every PR | Renders the new videos with the production voice, comments a download link |
 | You | Monthly | Watch previews, merge the PR (= approval) |
-| GitHub (post.yml) | Daily, 7:30pm Melbourne only | Starts several times through the afternoon; the first run renders the next queued video, hosts it on GitHub Pages, holds until 7:30pm, posts it as a Reel and logs it in `posted.txt` (`tools/slot.py`) |
+| GitHub (post.yml) | Daily, 7:30pm Melbourne only | Started at 5:30pm by the relay (relay.yml), with scheduled starts through the afternoon as backup; the first run renders the next queued video, hosts it on GitHub Pages, holds until 7:30pm, posts it as a Reel and logs it in `posted.txt` (`tools/slot.py`) |
 | GitHub (maintenance.yml) | Weekly | Checks the Instagram connection and refreshes the 60-day token |
 | GitHub (insights.yml) | Daily ~8am Melbourne | Pulls each Reel's numbers into `insights.csv` (see below) |
 
@@ -144,6 +144,14 @@ a day), so post.yml is scheduled five times between ~2:45pm and ~7:15pm; the fir
 7:30pm builds the video and holds it until 7:30pm, the others stop or wait behind it (a cancelled post run is normal).
 A run that can't publish by 7:45pm doesn't post, and the video goes the next evening. Rules and thresholds:
 `tools/slot.py` (`LATE_MAX`, `EARLY_MAX`); test them offline with `python tools/test_slot.py`.
+
+The relay (`relay.yml`) keeps that from depending on GitHub's scheduler: every post run that finishes without an error
+(posted, or skipped as too early, too late or already posted) starts the relay, which waits (in legs under GitHub's
+6 h job limit) and then starts post.yml itself by workflow_dispatch at 5:30pm Melbourne on the next open day
+(`RELAY_LEAD`, `RELAY_CUTOFF`). Dispatched runs start within seconds, so the chain posts at 7:30pm every day; the
+scheduled runs are the backup that restarts it. A failed post run doesn't relay, so a broken build can't loop. Test the
+chain without posting: Actions → Post relay → Run workflow with *test* ticked (no wait, and the post run it starts is a
+dry run). A "Post relay" run that's waiting or shows as cancelled (a newer one replaced it) is normal.
 
 ## insights.csv
 

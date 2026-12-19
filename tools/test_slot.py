@@ -1,7 +1,7 @@
 """Offline checks for tools/slot.py (the 7:30pm Melbourne posting slot).  python tools/test_slot.py"""
 import datetime as dt, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from slot import decide, slot_for, MEL
+from slot import decide, slot_for, relay_target, MEL
 
 U = dt.timezone.utc
 def utc(*a): return dt.datetime(*a, tzinfo=U)
@@ -31,6 +31,26 @@ for name, now, posted, phase, want in cases:
     ok = got == want
     bad += not ok
     print(f"{'ok ' if ok else 'BAD'} {name}: {got} ({why})")
+# relay: when the next post run gets started (5:30pm Melbourne on the next open day)
+relay_cases = [
+    ("relay at 10pm AEDT (late cron run): tomorrow 5:30pm", utc(2026, 12, 18, 11, 0), POSTED, utc(2026, 12, 19, 6, 30)),
+    ("relay at 2:23am AEDT: today 5:30pm", utc(2026, 12, 18, 15, 23), POSTED, utc(2026, 12, 19, 6, 30)),
+    ("relay at 3pm AEDT: today 5:30pm", utc(2026, 12, 19, 4, 0), POSTED, utc(2026, 12, 19, 6, 30)),
+    ("relay at 6pm AEDT, nothing posted: now-ish (target passed)", utc(2026, 12, 19, 7, 0), POSTED, utc(2026, 12, 19, 6, 30)),
+    ("relay at 7:15pm AEDT: too close, tomorrow", utc(2026, 12, 19, 8, 15), POSTED, utc(2026, 12, 20, 6, 30)),
+    ("relay right after the 7:30pm post: tomorrow", utc(2026, 12, 19, 8, 31), POSTED + "040-tram-track  2026-12-19  1\n",
+     utc(2026, 12, 20, 6, 30)),
+    ("relay 4pm, already posted today (odd): tomorrow", utc(2026, 12, 19, 5, 0), POSTED + "040-tram-track  2026-12-19  1\n",
+     utc(2026, 12, 20, 6, 30)),
+    ("relay across DST end (5 Apr 2027 slot is AEST)", utc(2027, 4, 4, 10, 0), "", utc(2027, 4, 5, 7, 30)),
+    ("relay winter 9pm AEST: tomorrow 5:30pm AEST", utc(2027, 6, 18, 11, 0), "", utc(2027, 6, 19, 7, 30)),
+]
+for name, now, posted, want in relay_cases:
+    got = relay_target(now, posted).astimezone(U)
+    ok = got == want
+    bad += not ok
+    wait = (got - now).total_seconds() / 3600
+    print(f"{'ok ' if ok else 'BAD'} {name}: {got:%Y-%m-%d %H:%M} UTC (wait {wait:.1f} h)")
 for d in (utc(2026, 12, 18, 3), utc(2027, 6, 18, 3)):          # slot is 7:30pm local both sides of DST
     s = slot_for(d)
     assert (s.astimezone(MEL).hour, s.astimezone(MEL).minute) == (19, 30)

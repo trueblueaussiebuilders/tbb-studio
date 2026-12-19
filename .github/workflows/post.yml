@@ -7,6 +7,8 @@ on:
     # going (no more than 5 h before 7:30pm) builds the video and holds it until 7:30pm; the rest find the day's post
     # already out or on its way and stop (one may show as cancelled while it waits behind the held run). Runs that
     # start more than 15 min after 7:30pm never post: the video waits for the next evening.
+    # These scheduled runs are now the backup: every finished run starts relay.yml, which starts the next run itself
+    # (workflow_dispatch, no scheduler delay) at 5:30pm Melbourne on the next open day.
     # UTC times; Melbourne is UTC+11 in daylight saving (7:30pm = 08:30 UTC) and UTC+10 in winter (09:30 UTC).
     - cron: "47 3 * * *"
     - cron: "17 5 * * *"
@@ -24,6 +26,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: write   # to start relay.yml
 
 concurrency:
   group: post
@@ -184,3 +187,17 @@ jobs:
       - name: Dry run summary
         if: ${{ github.event.inputs.dry_run == 'true' }}
         run: echo "Dry run OK. Video hosted at ${{ steps.url.outputs.url }} (not posted)." >> "$GITHUB_STEP_SUMMARY"
+
+  relay:
+    # Lines up the next post run (relay.yml starts it at 5:30pm Melbourne on the next open day), so posting doesn't
+    # depend on GitHub starting a scheduled run on time. Not after a failure (no retry loops) or a dry run.
+    needs: [build, host, publish]
+    if: ${{ always() && github.event.inputs.dry_run != 'true' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the relay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/relay.yml/dispatches" -f ref=main
+          echo "Relay started: it starts the next post run at 5:30pm Melbourne on the next open day." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,107 @@
+name: Post relay
+
+# Starts the next post run at 5:30pm Melbourne (2 h before the 7:30pm slot) by workflow_dispatch, which GitHub starts
+# within seconds, unlike scheduled runs (6-21 h late in Dec 2026, so the 18 Dec post never went out).
+# Every finished post run (posted, or skipped as too early / too late / already posted) starts this relay; the post
+# run it starts then builds, holds until 7:30pm and posts (tools/slot.py), and starts the relay again for tomorrow.
+# The scheduled post runs stay as the backup that restarts the chain. A failed post run doesn't relay (no loops).
+# Waits are split into legs under GitHub's 6 h job limit; if the target is still further off after the last leg,
+# the relay starts itself again instead of the post run. Only one relay runs at a time (the newest wins: they all
+# work out the same target from posted.txt).
+
+on:
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Test: don't wait, and make the post run it starts a dry run"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: post-relay
+  cancel-in-progress: true
+
+env:
+  LEG_MAX_S: "20700"   # 345 min per leg (job limit is 360)
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      target: ${{ steps.plan.outputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: plan
+        run: |
+          if [ "${{ inputs.test }}" = "true" ]; then t="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; echo "test: no wait"
+          else t="$(python3 tools/slot.py relay)"; fi
+          echo "target=$t" >> "$GITHUB_OUTPUT"
+          echo "Next post run starts at $t (UTC)" >> "$GITHUB_STEP_SUMMARY"
+
+  leg1:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Wait (up to 345 min) for the target
+        run: |
+          left=$(( $(date -d "${{ needs.plan.outputs.target }}" +%s) - $(date +%s) ))
+          [ "$left" -le 0 ] && { echo "target reached"; exit 0; }
+          s=$(( left < LEG_MAX_S ? left : LEG_MAX_S ))
+          echo "waiting $s s of $left s"; sleep "$s"
+  leg2:
+    needs: [plan, leg1]
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Wait (up to 345 min) for the target
+        run: |
+          left=$(( $(date -d "${{ needs.plan.outputs.target }}" +%s) - $(date +%s) ))
+          [ "$left" -le 0 ] && { echo "target reached"; exit 0; }
+          s=$(( left < LEG_MAX_S ? left : LEG_MAX_S ))
+          echo "waiting $s s of $left s"; sleep "$s"
+  leg3:
+    needs: [plan, leg2]
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Wait (up to 345 min) for the target
+        run: |
+          left=$(( $(date -d "${{ needs.plan.outputs.target }}" +%s) - $(date +%s) ))
+          [ "$left" -le 0 ] && { echo "target reached"; exit 0; }
+          s=$(( left < LEG_MAX_S ? left : LEG_MAX_S ))
+          echo "waiting $s s of $left s"; sleep "$s"
+  leg4:
+    needs: [plan, leg3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Wait (up to 345 min) for the target
+        run: |
+          left=$(( $(date -d "${{ needs.plan.outputs.target }}" +%s) - $(date +%s) ))
+          [ "$left" -le 0 ] && { echo "target reached"; exit 0; }
+          s=$(( left < LEG_MAX_S ? left : LEG_MAX_S ))
+          echo "waiting $s s of $left s"; sleep "$s"
+
+  start:
+    needs: [plan, leg4]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the post run (or the relay again if the target is still ahead)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          left=$(( $(date -d "${{ needs.plan.outputs.target }}" +%s) - $(date +%s) ))
+          if [ "$left" -gt 120 ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/relay.yml/dispatches" -f ref=main
+            echo "Target still $left s away: relay started again." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          dry="${{ inputs.test == true && 'true' || 'false' }}"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/post.yml/dispatches" -f ref=main -f "inputs[dry_run]=$dry"
+          echo "Post run started (dry_run=$dry)." >> "$GITHUB_STEP_SUMMARY"

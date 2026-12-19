@@ -6,6 +6,13 @@ several times through the afternoon; the first run that gets going builds the vi
 
   python3 tools/slot.py start     # build job: "go", or "skip: <reason>"  (always exits 0)
   python3 tools/slot.py hold      # publish job: waits until 7:30pm, then prints "post" or "skip: <reason>"
+  python3 tools/slot.py relay     # relay.yml: prints when to start the next post run (UTC ISO time)
+
+The relay (relay.yml) is what makes the slot dependable: every finished post run (posted, skipped as too early or too
+late, or already posted) starts the relay, which waits in <6 h legs and then starts post.yml itself by
+workflow_dispatch at 5:30pm Melbourne on the next open day. Dispatched runs start within seconds, so the post no
+longer depends on GitHub starting a scheduled run on time; the scheduled runs stay as the backup that restarts the
+chain if it ever breaks (a failed post run doesn't relay, so a broken build can't loop).
 
 Rules (Melbourne time, daylight saving handled by the tz database):
   - one post per Melbourne day; a day counts as posted once posted.txt has a line dated that day's slot (UTC date,
@@ -21,6 +28,8 @@ MEL = ZoneInfo("Australia/Melbourne")
 SLOT = (19, 30)
 LATE_MAX = dt.timedelta(minutes=15)      # latest a publish may start after 7:30pm
 EARLY_MAX = dt.timedelta(hours=5)        # earliest a run may start before 7:30pm (it holds until then)
+RELAY_LEAD = dt.timedelta(hours=2)       # the relay starts the post run this long before 7:30pm (build ~12 min)
+RELAY_CUTOFF = dt.timedelta(minutes=20)  # later than this before 7:30pm, the relay lines up tomorrow's slot instead
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -57,6 +66,17 @@ def decide(now, posted_text, phase):
     return "post", f"posting in the {slot:%a %d %b} 7:30pm slot"
 
 
+def relay_target(now, posted_text):
+    """When the relay should start the next post run: RELAY_LEAD before the next 7:30pm slot that's still open
+    (not posted yet, and at least RELAY_CUTOFF away). May be in the past (start now) on a day nothing has posted."""
+    slot = slot_for(now)
+    day = slot.astimezone(dt.timezone.utc).date().isoformat()
+    if day in posted_dates(posted_text) or now > slot - RELAY_CUTOFF:
+        d = slot.date() + dt.timedelta(days=1)
+        slot = dt.datetime(d.year, d.month, d.day, *SLOT, tzinfo=MEL)
+    return slot - RELAY_LEAD
+
+
 def latest_posted():
     """posted.txt from the latest main (another run may have posted while this one was building or holding)."""
     try:
@@ -72,6 +92,12 @@ def latest_posted():
 def main():
     phase = sys.argv[1] if len(sys.argv) > 1 else "start"
     now = lambda: dt.datetime.now(dt.timezone.utc)
+    if phase == "relay":
+        t = relay_target(now(), latest_posted()).astimezone(dt.timezone.utc)
+        print(t.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        print(f"next post run starts {t.astimezone(MEL):%a %d %b %H:%M} Melbourne "
+              f"({(t - now()).total_seconds() / 3600:.1f} h from now)", file=sys.stderr)
+        return
     if phase == "start":
         p = os.path.join(ROOT, "posted.txt")
         act, why = decide(now(), open(p).read() if os.path.exists(p) else "", "start")
