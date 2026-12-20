@@ -311,7 +311,43 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   lowest residential post; the six off-evening posts 034-039 still sit at 1-12 against 13-22 for evening posts with
   the same form.
 
+- 2026-12-20: no new data and a second missed day: the 12-19 scheduled post runs started at 09:39-14:11 UTC
+  (8:39pm-1:11am Melbourne), all past the slot, so 040 tram track still hasn't posted. Each of those runs finished
+  cleanly and started the relay as designed; the newest relay (run 50497280420) is on its second wait leg and will
+  start the post run at 5:30pm Melbourne tonight, the first real test of the chain (Backlog #2). Likes barely moved
+  in two days without a post (032 22, 029 16, 031 15, 033 13, 036 12; the six off-evening posts 034-039 still 1-12),
+  so the patterns from 12-18/12-19 stand.
+
 ## Changelog
+
+### 2026-12-20: "Up next" pulse, phase 2: no tools in the pulse, and the camera keeps the pulse on screen (engine `_pulse_keep_built()`, `pulse_reveal()`)
+- **What:** (1) the pulse now keeps only the next step's orange linework that's also in the finished drawing (the
+  ghost, widened 2px), so a tool on screen at the end of the step no longer lights up as if it were part of the
+  build. Where a tool crosses the drawing's lines a few pixels survive that cut, so pieces under 60px that are less
+  than half of the line they were cut from are dropped too (a dash of a dashed line is a whole piece and stays).
+  If all that would keep under 40% of the step (a part that's removed or moved later, like formwork), the step keeps
+  its full mask (`PULSE_BUILT_ONLY`, `PULSE_GHOST_R`, `PULSE_SPECK`, `PULSE_BUILT_MIN`). (2) If the focus camera is
+  pushed in so far that under 90% of the pulse is in view at the step's end, the camera eases back toward the full drawing over the first 0.6s of the pulse,
+  only as far as it needs (searched in tenths), and the next step glides on from that framing, so the motion stays
+  continuous (`_reveal_plan()` in `section_camera()`, cached per video; `PULSE_REVEAL`, `META["pulse_reveal"] = False`).
+  No spec changes.
+- **Why:** Backlog #43, found in the 12-18 review. Measured before building, at the end of each step with estimated
+  timings: tools made up 15-36% of the pulse on 040 step 2 (the plate compactor), 039 step 2 and 036 steps 3 and 6,
+  and the camera hid half the pulse on 042 step 4 (the pipe, 49% in view) and a third on 042 step 7 (the road, 68%),
+  036 step 2 (62%) and 036 step 5 (72%). The pulse is there to put the eye on the next spot, so a pulse off screen
+  or on a tool works against it. Area: visuals and motion / retention (the last run was reliability).
+- **Checked:** after the change every step of 033, 036, 039, 040, 041 and 042 shows 91-100% of its pulse in view, and
+  0-1% of what's left lies off the finished drawing; a mask dump of 040 step 2 shows the whole compactor dropped and
+  the crushed rock kept, and 036 step 6 keeps its small drain pipe (a first try that dropped every small piece lost it,
+  and testing pieces against the faintest ghost pixels kept the compactor, so both were changed). Before/after frames 0.4s before a step ends
+  (040 t7.1, 042 t15.1 and t27.1, 036 t7.1): the compactor no longer lights up on 040, 042's pipe and road layers now
+  pulse in view (the camera eases back from 1.22x to 1.04x), labels stay inside the drawing, nothing else moved.
+  `tools/check.py --queue`: 0 issues on 040, 041, 042. `--frames 3 15 27 35 40.5` of all three fine; 001 and 020 (old
+  specs) still build. Full local build of 040 (next to post, production voice): 46.07s video / 45.99s audio, peak
+  -1.8 dBFS (identical to the 12-18 build); the frame pulled from the mp4 at 6.4s (end of step 1) shows only the
+  crushed rock layer lit, where the engine on main lit the compactor too. Render time unchanged within noise.
+- **First video:** 040-tram-track (tonight 7:30pm if the relay fires), then every video.
+- **Files:** engine/blueprint.py, README.md.
 
 ### 2026-12-19: Post relay: the 7:30pm post run is started by workflow_dispatch, not by GitHub's scheduler (`relay.yml`, `tools/slot.py relay`)
 - **What:** every post run that finishes without an error (posted, or skipped as too early, too late or already
@@ -1500,9 +1536,10 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 42. **Shared `drops()` helper:** 041 animates water drops running along a path (over a head flashing, out over a sill
     flashing). Move it into the engine for every waterproofing, drainage, gutter or stormwater topic. Impact: low.
 
-43. **Up-next pulse, phase 2:** keep moving tools out of the pulse (040's plate compactor lights up at the end of
-    step 1) by keeping only the next step's pixels that are also in the finished ghost, and give the focus camera a
-    small early glide toward the pulse when the next step's work is off-screen at the current zoom. Impact: low.
+43. **Full hook claim on frame 0:** frame 0 shows only the hook's first line (the rest land by 0.8s, the punchline
+    last with its pop). Try all lines on frame 0 with the punchline still popping orange at 0.6s, so a sound-off
+    viewer reads the whole claim on the autoplay frame. Impact: medium if hook retention turns out weak; judge once
+    views and watch time exist (Backlog #1).
 
 ## Tried and dropped
 

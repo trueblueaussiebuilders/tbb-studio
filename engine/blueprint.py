@@ -868,12 +868,16 @@ def section_camera(spec, tl, t):
     # ease over the whole step, as before
     fast = lambda i: i >= 1 and (plan[i][3] or plan[i - 1][3])
     end = lambda i: (plan[i][0], plan[i][1], plan[i][2] * (1 + FOCUS_CREEP)) if fast(i) else plan[i][:3]
+    # "up next" reveal: if the next step's pulse would be off screen at a step's end, the camera eases back toward
+    # the full drawing over the pulse (only as far as it needs), and the next step glides on from there
+    rv = _reveal_plan(spec, tl, end)
+    ex = lambda i: tuple(end(i)[k] + ((cx, cy, 1.0)[k] - end(i)[k]) * rv[i] for k in range(3)) if rv.get(i) else end(i)
     if t >= tl.res0:
         a, b, u = end(tl.n), (cx, cy, 1.0), ease((t - tl.res0) / FOCUS_BACK)
     else:
         i = 1
         while i < tl.n and t >= tl.step_end(i): i += 1
-        a, b = end(i - 1), plan[i][:3]
+        a, b = ex(i - 1), plan[i][:3]
         dur = max(tl.tim["steps"][i - 1], 0.1)
         el = t - tl.step_start(i)
         if fast(i):
@@ -881,7 +885,26 @@ def section_camera(spec, tl, t):
             b = (b[0], b[1], b[2] * (1 + FOCUS_CREEP * clamp(el / dur)))
         else:
             u = ease(el / dur)
+        if rv.get(i):
+            w = ease((t - (tl.step_end(i) - NEXT_PULSE_LEAD)) / PULSE_REVEAL_IN)
+            if w > 0:
+                c = tuple(a[k] + (b[k] - a[k]) * u for k in range(3))
+                e = ex(i)
+                return tuple(c[k] + (e[k] - c[k]) * w for k in range(3))
     return tuple(a[k] + (b[k] - a[k]) * u for k in range(3))
+
+
+def _reveal_plan(spec, tl, end):
+    """{step i: pull-back 0..1 at the end of step i} for the "up next" reveal (see pulse_reveal). Cached."""
+    key = (tl.hook, tuple(tl.tim["steps"]))
+    cache = getattr(spec, "_reveal_cache", None)
+    if cache and cache[0] == key: return cache[1]
+    rv = {}
+    for i in range(1, tl.n):
+        u = pulse_reveal(spec, tl, i + 1, end(i))
+        if u > 0: rv[i] = u
+    spec._reveal_cache = (key, rv)
+    return rv
 
 
 # ---------------------------------------------------------------- blueprint ghost (the finished drawing, faint)
@@ -964,6 +987,7 @@ def next_mask(spec, tl, i):
     if not cache or cache[0] != key:
         cache = (key, {}); spec._next_cache = cache
     if i in cache[1]: return cache[1][i]
+    ghost_mask(spec, tl)                        # render (and cache) the ghost first, with nothing stubbed but labels
     import numpy as np
     import cairo as _cairo                      # the real module (tools/check.py swaps this module's `cairo`)
     noop = lambda *a, **k: None
@@ -982,8 +1006,9 @@ def next_mask(spec, tl, i):
         a = np.frombuffer(s.get_data(), np.uint8).reshape(H, s.get_stride() // 4, 4)[:, :W]
         b, gg, r, al = (a[..., k].astype(np.int16) for k in range(4))          # premultiplied BGRA
         m = (al > 120) & (r > 0.8 * al) & (gg > 0.35 * al) & (gg < 0.75 * al) & (b < 0.35 * al)
+        m = _pulse_keep_built(spec, tl, m)
         if int(m.sum()) >= NEXT_PULSE_MIN_PX:
-            d = m.copy()                                                         # thicken by 2px: reads as a glow
+            d = m.copy()                                                       # thicken by 2px: reads as a glow
             for dy, dx in ((-2, 0), (2, 0), (0, -2), (0, 2), (-1, -1), (1, 1), (-1, 1), (1, -1)):
                 d |= np.roll(np.roll(m, dy, 0), dx, 1)
             stride = _cairo.ImageSurface.format_stride_for_width(_cairo.FORMAT_A8, W)
@@ -996,6 +1021,96 @@ def next_mask(spec, tl, i):
         for n, f in saved_s.items(): setattr(spec, n, f)
     cache[1][i] = mask
     return mask
+
+
+def _pulse_keep_built(spec, tl, m):
+    """Keep only the next step's orange pixels that are also in the finished drawing (the ghost, widened 2px), so a
+    tool on screen at the end of the step (040's plate compactor) doesn't light up as if it were part of the build.
+    If that would drop most of the step (a part that's removed later, e.g. formwork), the step keeps its full mask."""
+    if not PULSE_BUILT_ONLY: return m
+    import numpy as np
+    g = ghost_mask(spec, tl)
+    if not g: return m
+    gm = g[1][:, :W] > PULSE_GHOST_MIN
+    d = gm.copy()
+    for dy in range(-PULSE_GHOST_R, PULSE_GHOST_R + 1):
+        for dx in range(-PULSE_GHOST_R, PULSE_GHOST_R + 1):
+            if dy * dy + dx * dx <= PULSE_GHOST_R ** 2: d |= np.roll(np.roll(gm, dy, 0), dx, 1)
+    k = m & d
+    # where a tool crosses the finished drawing's lines, a few pixels survive the cut: drop pieces under
+    # PULSE_SPECK px (8-connected) that are under half of the piece of linework they were cut from (a short dash
+    # of a dashed line is a whole piece, so it stays)
+    if int(m.sum()) <= 60000:
+        cm, sizes = _components(m)
+        ck, ksz = _components(k)
+        for j, n_ in enumerate(ksz):
+            if n_ >= PULSE_SPECK: continue
+            sel = ck == j + 1
+            src = cm[sel].max()
+            if n_ < 0.5 * sizes[src - 1]: k[sel] = False
+    n, nk = int(m.sum()), int(k.sum())
+    return k if nk >= NEXT_PULSE_MIN_PX and nk >= PULSE_BUILT_MIN * n else m
+
+
+def _components(m):
+    """8-connected labels of a boolean mask: (int32 label array, 1-based; list of sizes). Plain Python flood fill,
+    fine for the few thousand pixels of a step's linework."""
+    import numpy as np
+    lab = np.zeros(m.shape, np.int32); sizes = []
+    ys, xs = np.nonzero(m)
+    pix = set(zip(ys.tolist(), xs.tolist()))
+    while pix:
+        stack = [pix.pop()]; n = len(sizes) + 1; c = 0
+        while stack:
+            y, x = stack.pop(); lab[y, x] = n; c += 1
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    q = (y + dy, x + dx)
+                    if q in pix: pix.remove(q); stack.append(q)
+        sizes.append(c)
+    return lab, sizes
+
+
+PULSE_BUILT_ONLY = True    # the pulse shows only linework that's still there in the finished drawing (no tools)
+PULSE_BUILT_MIN = 0.4      # ... unless that keeps under this share of the step's orange linework
+PULSE_GHOST_R = 2          # px the finished drawing is widened by for that test
+PULSE_GHOST_MIN = 40       # ghost mask level (0-255) that counts as drawn in the finished drawing (fills and dots stay under it)
+PULSE_SPECK = 60           # px: pieces left smaller than this (where a tool crosses a line) are dropped
+PULSE_REVEAL = True        # the camera eases back at the end of a step if the pulse would be off screen
+PULSE_REVEAL_VIS = 0.9     # share of the pulse that must be in view at the step's end
+PULSE_REVEAL_IN = 0.6      # s (from the pulse's start) to ease back
+
+
+def _pulse_on(spec, tl, i):
+    """True if step i (2..N) gets an "up next" pulse at the end of step i - 1."""
+    return (NEXT_PULSE and spec.META.get("next_pulse", True) is not False and 2 <= i <= tl.n
+            and tl.tim["steps"][i - 2] >= NEXT_PULSE_MIN_STEP and bool(ghost_mask(spec, tl))
+            and bool(next_mask(spec, tl, i)))
+
+
+def _view_share(m, cam):
+    """Share of the mask's pixels (section coordinates) inside the drawing area with the section camera at cam."""
+    import numpy as np
+    ys, xs = np.nonzero(m[1][:, :W])
+    if not len(xs): return 1.0
+    fx, fy, z = cam
+    cx, cy = DRIFT_FOCUS
+    x0, y0, x1, y1 = DRIFT_CLIP
+    sx, sy = (xs - fx) * z + cx, (ys - fy) * z + cy
+    return float(((sx >= x0) & (sx <= x1) & (sy >= y0) & (sy <= y1)).mean())
+
+
+def pulse_reveal(spec, tl, i, cam):
+    """How far (0..1) the camera eases from cam back to the full drawing at the end of step i - 1 so that at least
+    PULSE_REVEAL_VIS of step i's pulse is in view: the smallest pull-back that does it (0 if it's already in view)."""
+    if not PULSE_REVEAL or spec.META.get("pulse_reveal", True) is False or not _pulse_on(spec, tl, i): return 0.0
+    m = next_mask(spec, tl, i)
+    cx, cy = DRIFT_FOCUS
+    for k in range(11):
+        u = k / 10
+        c = tuple(cam[j] + ((cx, cy, 1.0)[j] - cam[j]) * u for j in range(3))
+        if _view_share(m, c) >= PULSE_REVEAL_VIS: return u
+    return 1.0
 
 
 def next_pulse_amount(spec, tl, t):

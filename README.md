@@ -110,10 +110,12 @@ gone by then. `META["ghost"] = False` turns it off for one video.
 "Up next" pulse: in the last second of each step (steps of 2.6s or more), the linework the next step draws lights up
 once in bright blue under the live drawing, so each step ends on a "coming up" cue and the eye is already on the spot
 when the next step starts. Automatic: the engine takes the next step's orange linework near its end (labels, text,
-stamps, dims and detail boxes left out), so draw each step's parts in `tl.col(step, t)` as usual. Anything still
-orange at the end of a step (a tool like a compactor) shows in the pulse too, so fade tools out before the step ends
-if they shouldn't. `META["next_pulse"] = False` turns it off for one video (`NEXT_PULSE = False` in engine/blueprint.py
-engine-wide).
+stamps, dims and detail boxes left out), so draw each step's parts in `tl.col(step, t)` as usual. `META["next_pulse"] = False` turns it off for one video (`NEXT_PULSE = False` in engine/blueprint.py
+engine-wide). The pulse keeps only linework that's still there in the finished drawing, so tools that are gone by the
+end (a compactor, an excavator bucket) don't light up (unless that would drop most of the step, e.g. formwork that's
+stripped later; `PULSE_BUILT_ONLY = False` turns the filter off). If the camera is pushed in so far that the pulse
+would be off screen, it eases back toward the full drawing over the pulse, only as far as it needs to show 90% of it,
+and the next step glides on from there (`META["pulse_reveal"] = False` per video, `PULSE_REVEAL = False` engine-wide).
 Detail callouts: `a = detail_open(ctx, k, (x0, y0, x1, y1), src=(x, y, r))` ... `detail_close(ctx, a)` draws a
 "DETAIL A" box (plate, frame, title) that grows out of a dashed marker on the part at `src` with connector lines to
 it, and shrinks back as `k` falls; draw the contents between the two calls in the box's own coordinates (they zoom
