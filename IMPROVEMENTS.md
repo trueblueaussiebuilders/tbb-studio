@@ -318,7 +318,38 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   in two days without a post (032 22, 029 16, 031 15, 033 13, 036 12; the six off-evening posts 034-039 still 1-12),
   so the patterns from 12-18/12-19 stand.
 
+- 2026-12-22: still likes only (insights permission not enabled). The relay works: 040 tram track went out at 7:30pm
+  Sunday (`late_h` 0.0, the first on-slot post since 033) and 041 window replacement at 7:30pm Monday, both started by
+  the relay's dispatch, so Backlog #2's first two days are clean. 040 sits at 3 likes after 15.9 h, so even at 7:30pm
+  and with a local angle (Melbourne trams) infrastructure is still the weakest slot: every infrastructure post sits at
+  the bottom (005 9, 010 1, 016 7, 022 5, 028 3, 034 1, 040 3: all seven at 1-9 likes, against 13-31 for the
+  breakouts in other slots). That's a pattern now, not one result; the next
+  infrastructure pick should try a number or safety hook (Backlog #6/#7) rather than another "local thing" angle.
+  041 has no fetch yet. Today's change (full claim on frame 0, Backlog #43) goes live with 042 tonight.
+
 ## Changelog
+
+### 2026-12-22: Full hook claim on frame 0 (engine `HOOK_FULL`, `hook_bump()`, `hook_thump_t()`)
+- **What:** every hook line is now on screen from the very first frame. Before, frame 0 showed only the first line
+  ("THIS OFFICE", "THIS KERB GAP") and the rest landed over ~0.8s. The orange punchline no longer types in: it is
+  there from frame 0 and pops on the hook's thump (a 0.1s grow to its pop size, 1.04-1.18x as before, with a bright
+  flash, then 0.35s back), and the 3D callout's orange flash is moved to the pop's peak so they land together. The
+  thump in `audio.sfx()` now reads its time from the same helper (`hook_thump_t()`), so sound and picture can't
+  drift apart. `META["hook_full"] = False` per video / `HOOK_FULL = False` engine-wide restores the old reveal.
+  No spec changes.
+- **Why:** Backlog #43, and the B3 review of 042/043/044 as a phone viewer: the autoplay frame is what decides the
+  scroll, and a sound-off viewer read a two-word fragment there. The claim is the whole point of the hook (the
+  breakouts all hang on it), and the cover already shows all three lines. The insights permission has been missing
+  for five weeks, so waiting for watch time to judge this would mean never shipping it. Area: hook and retention
+  (the last runs were visuals, reliability, reliability).
+- **Checked:** before/after frame 0 of 042, 043, 044: the full claim reads on the autoplay frame, the hook tag and
+  model are unchanged, nothing overlaps; frames at 0.5/0.75/0.95/1.3s of 043 show the bump and flash at ~0.75s and
+  everything settled by 0.95s, with `hook_sub` arriving at 1.0s as before. `tools/check.py --queue`: 0 issues on 042,
+  043, 044. 001 and 020 (old specs) still build. Full build of 042 (next to post) on the new engine as a post.yml
+  dry run with the production voice (run 50941565960, Kokoro): 50.33s video / 50.28s audio, peak -1.8 dBFS (same
+  peak as the last builds), hosted, not posted, relay job skipped as a dry run should.
+- **First video:** 042-stormwater-pit (tonight, 7:30pm), then every video.
+- **Files:** engine/blueprint.py, engine/audio.py, README.md.
 
 ### 2026-12-22 (content): 043 round column, 044 raised access floor
 - **What:** two new videos for the structural and commercial slots (Wed 23 and Thu 24 Dec). 043: footing and
@@ -1448,7 +1479,7 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
    API says `(#10) Application does not have permission`. Add `instagram_manage_insights` to the Meta app, generate a
    new Page token for the account with it ticked, and update the IG_ACCESS_TOKEN secret. Impact: unlocks every
    data-driven decision below.
-2. **Watch the relay for a week (shipped 2026-12-19).** Each day should show one "Post relay" run that starts a
+2. **Watch the relay for a week (shipped 2026-12-19; 12-20 and 12-21 posted at 7:30pm on the relay).** Each day should show one "Post relay" run that starts a
    post run at ~5:30pm Melbourne, and insights.csv `late_h` should be ~0.0-0.1. If a day is missed, look for a
    failed post run (a failure stops the chain until the next scheduled run restarts it). If the chain breaks often,
    add a retry: after a failed build, one more relay attempt at 6:15pm (needs a retry counter so it can't loop).
@@ -1547,10 +1578,11 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 42. **Shared `drops()` helper:** 041 animates water drops running along a path (over a head flashing, out over a sill
     flashing). Move it into the engine for every waterproofing, drainage, gutter or stormwater topic. Impact: low.
 
-43. **Full hook claim on frame 0:** frame 0 shows only the hook's first line (the rest land by 0.8s, the punchline
-    last with its pop). Try all lines on frame 0 with the punchline still popping orange at 0.6s, so a sound-off
-    viewer reads the whole claim on the autoplay frame. Impact: medium if hook retention turns out weak; judge once
-    views and watch time exist (Backlog #1).
+44. **Round prism helper in engine/three_d.py** (`cyl(cx, cz, r, y0, y1, sides)` and a lying version): 043 builds
+    its column, set-out ring and peeled tube from hand-made wedges, and 042 its pipe from slats. One helper for
+    columns, piles, pipes, tanks and culverts. Impact: low (faster, more consistent 3D models).
+45. **Hook bump, phase 2:** if watch time shows viewers leave in the first second, try a camera nudge on the 3D model
+    with the punchline pop (a 3-4% push-in), so the first beat moves the picture as well as the text. Impact: low-medium.
 
 ## Tried and dropped
 
