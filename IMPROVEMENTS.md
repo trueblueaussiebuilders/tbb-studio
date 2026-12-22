@@ -320,6 +320,17 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-12-22 (content): 043 round column, 044 raised access floor
+- **What:** two new videos for the structural and commercial slots (Wed 23 and Thu 24 Dec). 043: footing and
+  starters, cage, cardboard tube on a set-out ring, plumbed and braced, poured, cured, tube stripped, slab above; the
+  3D model shows the peeled tube halves lying beside the column (the hook's callout), the x-ray names the steel cage.
+  044: slab set out, pedestals (detail A), levelled to a laser line, stringers, cables, panels, floor box, carpet
+  tiles with a panel lifted out; the 3D model leaves the front row of panels out so the pedestals show.
+- **Why:** both follow the "familiar thing + claim about the thing on screen" form ("this column was poured in a
+  cardboard tube", "this office floor stands on steel legs").
+- **Checked:** `tools/check.py` 0 issues on both; frames at the end of every step, the result and the cover reviewed.
+- **Files:** videos/043-round-column/spec.py, videos/044-raised-access-floor/spec.py, queue.txt.
+
 ### 2026-12-20: "Up next" pulse, phase 2: no tools in the pulse, and the camera keeps the pulse on screen (engine `_pulse_keep_built()`, `pulse_reveal()`)
 - **What:** (1) the pulse now keeps only the next step's orange linework that's also in the finished drawing (the
   ghost, widened 2px), so a tool on screen at the end of the step no longer lights up as if it were part of the

@@ -42,3 +42,5 @@
 040-tram-track
 041-window-replacement
 042-stormwater-pit
+043-round-column
+044-raised-access-floor
