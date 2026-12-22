@@ -91,6 +91,10 @@ The cover's 3D model is fitted automatically to fill the band between the headli
 the spec's `cover_scale`, centred in the band); `META["cover_fit"] = False` uses the hand-set `cy_cover`/`cover_scale`. The cover's title strip carries the video's category on a dark chip (e.g. "STRUCTURAL", 40px) so the profile grid reads as a series mix; `META["cover_tag"] = "BATHROOM"` overrides the word, `False` keeps the old "HOW IT'S BUILT // STEP BY STEP" line (`COVER_TAG = False` engine-wide). Build the caption with `python -m engine.build videos/<slug> --caption-only`.
 The hook claim is drawn at up to 84px (bigger than the title), shrinking only if its longest line is over about 16
 characters; keep hook lines to 16 characters or less (`META["hook_size"] = 64` restores the old size).
+Frame 0 shows the whole claim: every hook line is on screen from the first frame (Reels autoplay starts there, and a
+sound-off viewer used to see only the first line), and the orange punchline pops with a bright flash on the hook's
+thump instead of typing in. `META["hook_full"] = False` restores the old line-by-line reveal (`HOOK_FULL = False` in
+engine/blueprint.py engine-wide).
 Keep `NARRATION["hook"]` to one or two short sentences (about 12 words, no "Here's how": `hook_sub` says it on screen)
 so the hook scene stays under 4.5s. Check the layout automatically before committing:
 ```

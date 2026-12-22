@@ -480,10 +480,37 @@ def hook_type(ctx, spec):
     return size, max(82, round(size * 1.22))
 
 
+# Full claim on frame 0: every hook line is on screen from the first frame (Reels autoplay starts on frame 0, and a
+# sound-off viewer used to read only the first line, e.g. "THIS OFFICE"). The punchline is orange from frame 0 and
+# pops (a quick 1 -> 1.04-1.18x -> 1 bump with a bright flash) on the hook's thump sound instead of typing in, so
+# the first second still has its beat. HOOK_FULL = False (or META["hook_full"] = False) restores the old reveal,
+# where the lines after the first landed over ~0.8s.
+HOOK_FULL = True
+HOOK_BUMP_UP = 0.10      # s: punchline grows to its pop size ...
+HOOK_BUMP_DOWN = 0.35    # ... and settles back over this
+
+
+def hook_full(spec): return bool(spec.META.get("hook_full", HOOK_FULL))
+
+
+def hook_thump_t(spec):
+    """When the hook's punchline lands (the thump in engine/audio.py's sfx() is placed here)."""
+    last = len(spec.META["hook"]) - 1
+    return 0.15 + (last - 1) * 0.3 + 0.15
+
+
+def hook_bump(spec, t):
+    """0..1..0 envelope of the full-claim punchline pop (peak HOOK_BUMP_UP s after the thump)."""
+    u = t - hook_thump_t(spec)
+    if u <= 0 or u >= HOOK_BUMP_UP + HOOK_BUMP_DOWN: return 0.0
+    return ease(u / HOOK_BUMP_UP) if u < HOOK_BUMP_UP else 1 - ease((u - HOOK_BUMP_UP) / HOOK_BUMP_DOWN)
+
+
 def hook_pop(spec, t):
     """Hook callout tint at time t: on from frame 0, with a flash as the orange punchline pops in."""
     last = len(spec.META["hook"]) - 1
     tp = 0.6 + (last - 1) * 0.3                 # when the punchline pops (see draw_frame's hook block)
+    if hook_full(spec): tp = hook_thump_t(spec) + HOOK_BUMP_UP - 0.06   # flash with the full-claim bump's peak
     k = clamp((t - tp) / 0.12) * (1 - clamp((t - tp - 0.12) / 0.6))
     return HOT_FILL + HOT_POP * k
 
@@ -1592,14 +1619,21 @@ def draw_frame(spec, tl, t):
         size, gap = hook_type(ctx, spec)
         y0 = HOOK_Y0 if m3 else 760
         last = len(M["hook"]) - 1
+        full = hook_full(spec)
         for i, line in enumerate(M["hook"]):
-            # first line is fully on screen at t=0; the rest land fast, the punchline last with a pop
-            k = 1.0 if i == 0 else clamp((t - 0.15 - (i - 1) * 0.3 - (0.15 if i == last else 0)) / 0.2)
+            # full claim (HOOK_FULL): every line on screen at t=0, the punchline bumps on the thump.
+            # old reveal: first line fully on screen at t=0; the rest land fast, the punchline last with a pop
+            k = 1.0 if (i == 0 or full) else clamp((t - 0.15 - (i - 1) * 0.3 - (0.15 if i == last else 0)) / 0.2)
             col = ORANGE if i == last else WHITE
             if i == last and 0 < k:
                 font(ctx, size, True)                          # long punchlines pop less, so they stay on screen
                 amp = clamp(HOOK_POPW / max(ctx.text_extents(line).x_advance, 1) - 1, 0.04, 0.18)
-                pop = 1 + amp * (1 - ease(clamp((t - 0.6 - (last - 1) * 0.3) / 0.25)))
+                if full:
+                    bump = hook_bump(spec, t)
+                    pop = 1 + amp * bump
+                    col = mix(ORANGE, WHITE, 0.45 * bump)      # a bright flash at the peak, orange either side
+                else:
+                    pop = 1 + amp * (1 - ease(clamp((t - 0.6 - (last - 1) * 0.3) / 0.25)))
                 mid = round(size * 0.34)                       # scale the pop about the line's middle
                 ctx.save(); ctx.translate(W / 2, y0 + i * gap - mid); ctx.scale(pop, pop)
                 text(ctx, line, 0, mid, size, col, alpha=a * k, bold=True, anchor="c"); ctx.restore()

@@ -220,8 +220,7 @@ def sfx(n, sr, tim, spec):
     from engine import blueprint as bp
     out = np.zeros(n, np.float32)
     M = spec.META
-    last = len(M["hook"]) - 1
-    _add(out, int((0.15 + (last - 1) * 0.3 + 0.15) * sr), _thump(sr) * 0.9)          # hook punchline pop
+    _add(out, int(bp.hook_thump_t(spec) * sr), _thump(sr) * 0.9)                      # hook punchline pop
     tl = bp.Timeline(tim)
     for i in range(1, tl.n + 1):                                                       # new step
         _add(out, int((tl.step_start(i) - 0.3) * sr), _whoosh(sr, seed=i) * 0.55)     # peaks on the cut
