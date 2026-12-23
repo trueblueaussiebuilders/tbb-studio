@@ -67,6 +67,9 @@ smoothly into frame 0 ("FOLLOW FOR MORE" sits above it); turn that off with `MET
 Every video gets a synthesised music bed ducked under the voice plus light sound effects (`engine/audio.py`);
 turn them off per video with `META["music"] = False` / `META["sfx"] = False` (the build replay's rising "tock" per part
 with `META["replay_sfx"] = False`, the x-ray tag's tick with `META["xray_tag_sfx"] = False`).
+Each category has its own bed (tempo, chord loop and arpeggio, all in C major so the effects fit; `STYLES` in
+engine/audio.py); borrow another category's with `META["music_style"] = "reno"`, or set `MUSIC_VARIETY = False` to
+give every video the original (civil) bed.
 `META["hook_hot"]`: the build orders (ints) or part kinds (strings) the hook's claim is about, e.g. `[3]` or
 `["steel"]`. Those parts glow orange on the 3D model from frame 0 of the hook (flashing with the punchline), on the
 cover, and as the end card loops back; set it on every new video with a model.

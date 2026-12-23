@@ -327,7 +327,48 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   infrastructure pick should try a number or safety hook (Backlog #6/#7) rather than another "local thing" angle.
   041 has no fetch yet. Today's change (full claim on frame 0, Backlog #43) goes live with 042 tonight.
 
+- 2026-12-23: still likes only (insights permission not enabled; latest fetch 12-22 02:40 UTC). 041 window
+  replacement 5 likes and 040 tram track 5, both 7:30pm relay posts; 042 stormwater pit (12-22) has no fetch yet. The
+  relay has now posted three days in a row at 7:30pm (040, 041, 042). Evening reno/home posts (029 16, 032 22, 033 13)
+  still beat everything since, and the off-evening run 034-039 (1-12) still sits low, so the hour matters; the
+  pattern from 12-22 stands. 045 tiled roof keeps the "familiar thing + claim about the thing on screen" form for the
+  residential slot ("these roof tiles hang on little lugs"). Today's change is audio (per-category music beds), so
+  any watch-time effect can only be judged once views exist.
+
 ## Changelog
+
+### 2026-12-23: Music variety: each category gets its own bed (engine `audio.STYLES`, `audio.style()`)
+- **What:** the music bed used to be one loop on every video (vi-IV-I-V at 96 BPM, the same arpeggio). Now each
+  category has its own tempo, chord loop and arpeggio pattern: civil keeps the original exactly (bit-identical), reno
+  I-V-vi-IV at 100 BPM (rocking arp), structural vi-iii-IV-V at 92 (climbing arp), commercial IV-V-iii-vi at 104,
+  residential I-vi-IV-V at 94, infrastructure ii-V-I-vi at 98. Every bed stays inside C major, so the effects
+  (C major x-ray shimmer, pentatonic build-replay ticks, the E/C end chime) sit on top of any of them. Levels are
+  unchanged: `mix()` still scales the bed to the voice's RMS before ducking it. `META["music_style"] = "<category>"`
+  borrows another bed; `MUSIC_VARIETY = False` restores one bed for every video. No spec changes.
+- **Why:** Backlog #10, and rotation: the last four runs were hook (12-22), visuals (12-20), reliability (12-19,
+  12-18); audio hadn't had its own change since the bed shipped on 11-20. A follower now hears a daily post, so the
+  same 96 BPM loop every evening is the kind of sameness that makes a feed feel automated; six beds give each series
+  a sound of its own without touching the voice or the mix levels.
+- **Checked:** civil bed bit-identical to the old one (and spec-less calls); a chroma check per category found the
+  intended chords bar by bar, all diatonic; bed RMS within 0.4 dB across categories. 043 (next to post, structural)
+  full local build with the production voice (Kokoro am_puck): 48.70s video / 48.70s audio, peak -1.8 dBFS (same as
+  recent builds); old vs new mix of 043 differs only in the bed (mix RMS -19.88 vs -19.97 dB, pre-limiter peak 0.98
+  both); a before/after spectrogram shows the new bass line and arpeggio and no level jump. `--frames` builds of
+  043, 044, 045 and 001 (old spec) all fine; frames are untouched by this change.
+- **First video:** 043-round-column (tonight, structural bed), then every video.
+- **Files:** engine/audio.py, README.md.
+
+### 2026-12-23 (content): 045 tiled roof
+- **What:** a new video for the residential slot (Fri 25 Dec). Section through half a gable roof: fascia and gutter,
+  foil sarking lapped into the gutter, battens, tiles loaded in stacks, the first row at the gutter (detail A: the lug
+  hooked over a batten), row by row with laps, clips against wind uplift (arrows), ridge caps bedded and pointed. The
+  3D model is a corner of the roof with the top rows cut away in steps so the battens and sarking show; the x-ray
+  names the battens.
+- **Why:** "familiar thing + claim about the thing on screen" ("these roof tiles hang on little lugs"); tiles are on
+  a huge share of suburban roofs, and it isn't a repeat of 015 (trusses) or 023 (tiles to steel re-roof).
+- **Checked:** `tools/check.py` 0 issues (first pass caught the hook model running into the bottom 20% and a line
+  through the detail marker's tag: both fixed); frames at every step, the result and the cover reviewed.
+- **Files:** videos/045-tiled-roof/spec.py, queue.txt.
 
 ### 2026-12-22: Full hook claim on frame 0 (engine `HOOK_FULL`, `hook_bump()`, `hook_thump_t()`)
 - **What:** every hook line is now on screen from the very first frame. Before, frame 0 showed only the first line
@@ -1504,8 +1545,10 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 8. **Save / comment prompt on the end card.** Needs Mathew's OK first: the current content rule is that the end card
    says only "Follow for more". Impact: saves and comments.
 9. **"Wrong vs right" / "Spot the defect" format** as a second series. Impact: shares; needs insights first.
-10. **Music variety:** a few bed variants (key/tempo per category) so the channel doesn't repeat one loop forever.
-    Impact: low-medium; wait for watch-time data to confirm the bed helps.
+10. **Music variety, phase 2 (phase 1 shipped 2026-12-23):** once watch time exists, compare average watch time by
+    category bed; if one clearly holds viewers, move the others toward it (tempo first). Also an optional series bed
+    (`music_style`) for a "Wrong vs right" series so it sounds different from the how-it's-built videos.
+    Impact: low-medium; needs insights.
 11. **Run tools/check.py in CI** (preview/post workflows, warning-only at first). Impact: reliability.
 12. **Shared `arrow()` / `fill_poly()` helpers** in the engine (every recent spec copies them). Impact: low.
 13. **Focus camera, phase 2:** steps whose labels sit at both ends of the drawing get no push-in today (e.g. 021 step 1,
@@ -1583,6 +1626,10 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     columns, piles, pipes, tanks and culverts. Impact: low (faster, more consistent 3D models).
 45. **Hook bump, phase 2:** if watch time shows viewers leave in the first second, try a camera nudge on the 3D model
     with the punchline pop (a 3-4% push-in), so the first beat moves the picture as well as the text. Impact: low-medium.
+46. **Tiles in the 3D model, lapped:** 045's tiles are flat slabs in a grid; a slight per-row overlap and a darker
+    tail edge would make the lapping read on the model, not only in the 2D section. Impact: low.
+47. **Sound per step type:** a soft "clack" when tiles, panels or boards land in the 2D section (the step's own
+    placing moment), separate from the whoosh on the cut. Impact: low-medium (more on-screen events with sound).
 
 ## Tried and dropped
 

@@ -1,8 +1,8 @@
 """Music bed + sound effects, synthesised in numpy (no samples, no licensing risk).
 
 mix(voice_track, tim, spec) returns the final narration track with:
-  * a soft music bed: warm additive pad chords (vi-IV-I-V), a plucked arpeggio, and from step 1 a soft kick
-    on every beat. It's ducked under the voice (about -20 dB when speaking) and fades out over the end card.
+  * a soft music bed: warm additive pad chords, a plucked arpeggio, and from step 1 a soft kick on every beat.
+    Each category has its own tempo, chord loop and arpeggio (STYLES; all in C major so the effects fit any of them). It's ducked under the voice (about -20 dB when speaking) and fades out over the end card.
   * light sound effects on what the viewer sees change: a thump when the hook punchline pops in, a soft
     whoosh at each new step, a shimmer when the 3D x-ray interlude opens (and a tick as its tag pops up), a soft
     rising "tock" as each build order lands in the result's 3D replay, a two-note chime on the end card.
@@ -17,6 +17,34 @@ BEAT = 60.0 / BPM
 BAR = 4 * BEAT
 # vi - IV - I - V in C major (MIDI notes): bass, then three chord tones
 CHORDS = [(45, 57, 60, 64), (41, 53, 57, 60), (48, 55, 60, 64), (43, 55, 59, 62)]
+
+# Music variety: each category gets its own bed, so a follower doesn't hear the same loop every day and each series
+# has a sound of its own. Every bed stays inside C major, so the effects (C major shimmer, pentatonic build-replay
+# ticks, the E/C end chime) sit on top of any of them without clashing. Civil keeps the original bed exactly.
+# Chord voicings: bass, then three chord tones kept around G3-F4 so the pad moves smoothly from chord to chord.
+V = {"C": (48, 55, 60, 64), "Dm": (50, 57, 62, 65), "Em": (40, 55, 59, 64), "F": (41, 53, 57, 60),
+     "G": (43, 55, 59, 62), "Am": (45, 57, 60, 64)}
+# Arpeggio patterns over one bar of 8th notes: chord tone 1-3, +12 = an octave up.
+ARP_A = ((1, 0), (2, 0), (3, 0), (2, 12), (3, 0), (2, 0), (1, 12), (3, 0))     # the original roll
+ARP_B = ((1, 0), (3, 0), (2, 0), (3, 0), (1, 12), (3, 0), (2, 0), (3, 0))      # rocking, pop-style
+ARP_C = ((1, 0), (2, 0), (3, 0), (1, 12), (2, 12), (1, 12), (3, 0), (2, 0))    # climbing, brighter top
+STYLES = {
+    "civil":          {"bpm": 96,  "chords": ("Am", "F", "C", "G"),  "arp": ARP_A},   # vi-IV-I-V (original)
+    "reno":           {"bpm": 100, "chords": ("C", "G", "Am", "F"),  "arp": ARP_B},   # I-V-vi-IV: upbeat, homely
+    "structural":     {"bpm": 92,  "chords": ("Am", "Em", "F", "G"), "arp": ARP_C},   # vi-iii-IV-V: steady, weighty
+    "commercial":     {"bpm": 104, "chords": ("F", "G", "Em", "Am"), "arp": ARP_B},   # IV-V-iii-vi: brisk
+    "residential":    {"bpm": 94,  "chords": ("C", "Am", "F", "G"),  "arp": ARP_A},   # I-vi-IV-V: warm, familiar
+    "infrastructure": {"bpm": 98,  "chords": ("Dm", "G", "C", "Am"), "arp": ARP_C},   # ii-V-I-vi: forward motion
+}
+MUSIC_VARIETY = True     # False: every video gets the original civil bed (as before 2026-12-23)
+
+
+def style(spec):
+    """The bed for this video: META["music_style"] (a category name) wins, then the video's category."""
+    M = getattr(spec, "META", {}) if spec is not None else {}
+    key = M.get("music_style") or (M.get("category") if MUSIC_VARIETY else None) or "civil"
+    st = STYLES.get(key, STYLES["civil"])
+    return st["bpm"], [V[c] for c in st["chords"]], st["arp"]
 
 BED_DB_OPEN = -14.0      # bed level relative to the voice's speaking RMS, between lines
 BED_DB_DUCK = -21.0      # ... and while the voice is speaking
@@ -185,26 +213,30 @@ def _rms(x):
     return float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) if len(x) else 0.0
 
 
-def bed(n, sr, tim):
-    """Music bed for a track of n samples. Energy steps up when the build starts (step 1)."""
+def bed(n, sr, tim, spec=None):
+    """Music bed for a track of n samples. Energy steps up when the build starts (step 1).
+    The tempo, chords and arpeggio come from the video's category (see STYLES); spec=None gives the original bed."""
     total = n / sr
     s1 = tim["hook"]
     end0 = total - tim["end"]
+    bpm, chords, arp_pat = style(spec)
+    beat = 60.0 / bpm
+    bar = 4 * beat
     pad = np.zeros(n, np.float32); arp = np.zeros(n, np.float32); kick = np.zeros(n, np.float32)
-    bars = int(np.ceil(total / BAR)) + 1
+    bars = int(np.ceil(total / bar)) + 1
     for b in range(bars):
-        t0 = b * BAR
-        ch = CHORDS[b % len(CHORDS)]
+        t0 = b * bar
+        ch = chords[b % len(chords)]
         for m in ch[1:]:
-            _add(pad, int(t0 * sr), _pad_note(_hz(m), BAR + 0.6, sr) * 0.33)
-        _add(pad, int(t0 * sr), _pad_note(_hz(ch[0]), BAR + 0.6, sr) * 0.45)         # bass
-        pattern = (ch[1], ch[2], ch[3], ch[2] + 12, ch[3], ch[2], ch[1] + 12, ch[3])
+            _add(pad, int(t0 * sr), _pad_note(_hz(m), bar + 0.6, sr) * 0.33)
+        _add(pad, int(t0 * sr), _pad_note(_hz(ch[0]), bar + 0.6, sr) * 0.45)         # bass
+        pattern = [ch[i] + up for i, up in arp_pat]
         for k, m in enumerate(pattern):                                              # 8th-note pluck arpeggio
-            tk = t0 + k * BEAT / 2
+            tk = t0 + k * beat / 2
             if tk >= total: break
             _add(arp, int(tk * sr), _pluck(_hz(m + 12), sr) * (0.5 if k % 2 else 0.7))
         for k in range(4):                                                           # kick on every beat from step 1
-            tk = t0 + k * BEAT
+            tk = t0 + k * beat
             if s1 - 0.05 <= tk < end0:
                 _add(kick, int(tk * sr), _kick(sr) * (1.0 if k % 2 == 0 else 0.7))
     t = np.arange(n, dtype=np.float32) / sr
@@ -262,7 +294,7 @@ def mix(voice, sr, tim, spec):
     vr = _rms(active) if len(active) else 0.1
     out = voice.astype(np.float32).copy()
     if M.get("music", True) is not False:
-        b = bed(n, sr, tim)
+        b = bed(n, sr, tim, spec)
         b *= vr / max(_rms(b), 1e-6)                                          # bed RMS == voice RMS ...
         d = duck_gain(voice, sr)
         g = _db(BED_DB_OPEN) + (_db(BED_DB_DUCK) - _db(BED_DB_OPEN)) * d     # ... then ducked to these levels
