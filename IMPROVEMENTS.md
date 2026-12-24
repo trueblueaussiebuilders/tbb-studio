@@ -337,6 +337,22 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-12-24 (content): 046 CFA piles
+- **What:** a new video for the infrastructure slot (Sat 26 Dec). Section through the ground: crushed rock working
+  platform (a safety angle: a heavy rig on soft ground can tip), a tracked rig rolls in, the hollow auger screws down
+  with soil on its flights, concrete runs down the stem and out at the tip (detail A), the auger comes up as the hole
+  fills, spoil cleared and the rig rolls off, the cage is lowered into the wet concrete, a pit is dug and the head
+  trimmed to cut-off, pile cap poured. The 3D model is a block of ground cut through the front row of a 2x2 pile
+  group, so the cut face shows the cage inside two piles; the cages stand up out of every head (the hook callout), the
+  x-ray tags the piles "CONCRETE FIRST" before any steel, and the exploded view lifts the cages out of the piles.
+- **Why:** "contradicts what you assume" claim about the thing on screen ("this pile's cage went in after the
+  concrete"), the form behind the breakouts. Infrastructure is the weakest slot (seven of seven at the bottom), so
+  this tries a counter-intuitive sequence claim rather than another "local thing" angle (Backlog #7).
+- **Checked:** `tools/check.py` 0 issues (first passes caught the hook model running into the bottom 20% and the
+  auger's path crossing the section label: both fixed); camera tried at four angles on a contact sheet; frames at
+  every step, the x-ray, the result and the cover reviewed.
+- **Files:** videos/046-cfa-piles/spec.py, queue.txt.
+
 ### 2026-12-23: Music variety: each category gets its own bed (engine `audio.STYLES`, `audio.style()`)
 - **What:** the music bed used to be one loop on every video (vi-IV-I-V at 96 BPM, the same arpeggio). Now each
   category has its own tempo, chord loop and arpeggio pattern: civil keeps the original exactly (bit-identical), reno
