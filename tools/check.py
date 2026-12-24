@@ -13,6 +13,8 @@ It renders frames across the whole video (and the cover) with the engine instrum
   ERROR  a label in the 2D section pushed out of the drawing area by the section camera (drift / auto focus)
   WARN   the 3D model drawn small (hard to read on a phone), or covering on-screen text
   WARN   hook scene longer than 4.5s, video longer than 75s
+  ERROR  the posted caption (engine caption()) carries more hashtags than Instagram allows (bp.HASHTAG_MAX)
+  WARN   the caption has no #trueblueaussiebuilders or no "Typical only" disclaimer
 Exit code 1 if there is any ERROR, so it can gate a commit or a workflow.
 
 Timings: uses <slug>.timings.json from --timings (default: build/ and out/) if present, otherwise --voice, otherwise
@@ -324,6 +326,21 @@ def _ranges(times, step):
     return out
 
 
+def caption_issues(spec):
+    """The caption as it will be posted (bp.caption): at most bp.HASHTAG_MAX hashtags with the account tag kept, and
+    the typical-only disclaimer present."""
+    out, cap = [], bp.caption(spec)
+    tags = re.findall(r"#\w+", cap)
+    if bp.HASHTAG_MAX and len(tags) > bp.HASHTAG_MAX:
+        out.append(("ERROR", "caption", f"caption has {len(tags)} hashtags (Instagram allows {bp.HASHTAG_MAX})",
+                    "caption", None, []))
+    if bp.BRAND_TAG not in [t.lower() for t in tags]:
+        out.append(("WARN", "caption", f"caption has no {bp.BRAND_TAG}", "caption", None, []))
+    if "typical only" not in cap.lower():
+        out.append(("WARN", "caption", "caption has no 'Typical only. ... governs.' disclaimer", "caption", None, []))
+    return out
+
+
 def check(folder, a):
     spec = load_spec(folder)
     slug = os.path.basename(folder.rstrip("/"))
@@ -350,6 +367,7 @@ def check(folder, a):
                        "narration to the punchline", "hook", None, []))
     if tl.duration > DUR_MAX:
         issues.append(("WARN", "long", f"video is {tl.duration:.1f}s (target under {DUR_MAX:.0f}s)", "", None, []))
+    issues += caption_issues(spec)
     issues.sort(key=lambda x: (x[0] != "ERROR", x[4] if x[4] is not None else 1e9))
     errs = sum(1 for i in issues if i[0] == "ERROR")
     print(f"[{slug}] {len(issues)} issue(s), {errs} error(s)  (timings: {src}, {tl.duration:.1f}s, sampled every {a.step}s)")

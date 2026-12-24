@@ -54,7 +54,7 @@ Typical: continuous flight auger (CFA) piles are common under Australian bridges
 Piling in Australia is covered by AS 2159. Pile sizes, depths, reinforcement and concrete come from the geotechnical report and the engineer's design.
 Typical only. Your engineer's design governs.
 
-#piling #cfapiles #foundations #civilconstruction #infrastructure #geotechnical #australia #trueblueaussiebuilders"""
+#piling #cfapiles #foundations #civilconstruction #trueblueaussiebuilders"""
 
 # ---------------------------------------------------------------- geometry (px, NTS): section through ground + pile
 GL = 700                               # top of the working platform
@@ -351,24 +351,11 @@ def draw_section(ctx, t, tl):
 
 
 # ---------------------------------------------------------------- 3D model (mm)
-def _round(cx, cz, r, y0, y1, order, kind, sides=12, a0=0.0, a1=2 * math.pi):
-    """A round prism about a vertical axis (or the part of one between angles a0..a1), as wedges."""
-    from engine.three_d import Part
-    out = []
-    for k in range(sides):
-        b0, b1 = a0 + (a1 - a0) * k / sides, a0 + (a1 - a0) * (k + 1) / sides
-        p = lambda a, rr, y: (cx + rr * math.cos(a), y, cz + rr * math.sin(a))
-        v = [p(b0, 0, y0), p(b0, r, y0), p(b1, r, y0), p(b1, 0, y0),
-             p(b0, 0, y1), p(b0, r, y1), p(b1, r, y1), p(b1, 0, y1)]
-        out.append(Part(v, order, kind))
-    return out
-
-
 def model3d():
     """A block of ground cut through the front row of a group of four CFA piles: the front piles show half their
     length in the cut face, the back ones are buried. Every pile is trimmed, with its steel cage standing up out of
     the head above the working platform."""
-    from engine.three_d import box, member3d
+    from engine.three_d import box, member3d, cyl
     P = []
     D = 6600                               # pile length
     R = 300                                # pile radius
@@ -382,9 +369,9 @@ def model3d():
     HEAD = -120                            # cut-off, just under the platform's top
     # 4 the piles (concrete): the back row whole, the front row cut in half by the face
     for cx, cz in back:
-        P += _round(cx, cz, R, -D, HEAD, 4, "concrete")
+        P += cyl(cx, cz, R, -D, HEAD, 4, "concrete")
     for cx, cz in front:
-        P += _round(cx, cz, R, -D, HEAD, 4, "concrete", sides=8, a0=math.pi, a1=2 * math.pi)
+        P += cyl(cx, cz, R, -D, HEAD, 4, "concrete", sides=8, a0=math.pi, a1=2 * math.pi)
     # 6 the cages: bars standing up out of each head, hoops; in the front row the cut face shows the cage inside
     def hoops(cx, cz, ys):
         for y in ys:

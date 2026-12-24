@@ -335,7 +335,41 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   residential slot ("these roof tiles hang on little lugs"). Today's change is audio (per-category music beds), so
   any watch-time effect can only be judged once views exist.
 
+- 2026-12-24: still likes only (insights permission not enabled; latest fetch 12-23 01:23 UTC). 042 stormwater pit
+  0 likes at 16.9 h, the first post with the full claim on frame 0 (12-22 change), against 040 tram track 3 and 041
+  window replacement 5 at the same age; one post, and a civil "thing in your street" topic like the slow starters 016
+  and 018, so it can't judge the hook change yet. The relay posted 043 at 7:30pm on 12-23, four days in a row on slot.
+  The pattern stands: evening home/reno posts lead, infrastructure trails. 046 CFA piles tests a sequence claim that
+  contradicts what people assume ("the cage went in after the concrete") on the weakest slot.
+
 ## Changelog
+
+### 2026-12-24: Captions capped at Instagram's five hashtags + round-part helpers for 3D models (engine `cap_hashtags()`, `HASHTAG_MAX`; `three_d.cyl()` / `pipe()`)
+- **What:** (1) Instagram now allows five hashtags per Reel caption (announced 2025-12-18, rolled out gradually);
+  every caption so far went out with 7-8. `caption()` now keeps `#trueblueaussiebuilders` plus the first four other
+  tags in the spec's order (specs list the specific topic tags first and #construction / #australia last, so the
+  generic ones are what drops), dedupes, and counts any hashtags in the body against the five. `tools/check.py` fails
+  a video whose posted caption would still carry more than five, and warns if the account tag or the "Typical only"
+  disclaimer is missing. `HASHTAG_MAX = None` turns the cap off. No spec changes needed; 046's caption now lists five
+  directly. (2) `cyl()` (round prism / ring / part ring standing up) and `pipe()` (round member between two 3D points,
+  solid or hollow) in engine/three_d.py, so piles, columns, pipes and culverts stop being hand-built wedges in specs
+  (043, 042 and 046 each wrote their own). 046 now uses `cyl()`.
+- **Why:** area rotation (caption/cover last touched 12-13; the last three runs were audio, hook, visuals) and a real
+  risk: posts with 8 tags still publish today, but Instagram may silently drop the extra tags or start refusing the
+  caption, and a caption Instagram rewrites can't be matched by `_find_published()`'s exact-caption lookup when a
+  publish call errors after going through (it would log an `unknown-` id). Fewer, more specific tags is also
+  Instagram's own guidance. The helpers are Backlog #44 (and the round member half of #15).
+- **Checked:** unit cases for the trim (account tag kept, order kept, duplicates, body tags counted, cap off); all 46
+  specs build a caption with exactly 5 tags, account tag last, body unchanged; check.py's caption error fires on an
+  8-tag caption. 046 rebuilt with `cyl()`: frames pixel-identical to the hand-built version; a test model with a hollow
+  `pipe()`, a solid sloping `pipe()` and a `cyl()` ring renders and casts shadows. `tools/check.py --queue`: 0 issues
+  on 044, 045, 046; `--frames` builds of 044, 045, 046 and 001 (old spec) fine; test_publish 11/11, test_slot ok.
+  Full local build of 044 (tonight) with the production voice (Kokoro am_puck): 48.63s video / 48.58s audio, peak
+  -1.8 dBFS (same as recent builds), caption file ends "#accessfloor #officefitout #commercialconstruction
+  #interiors #trueblueaussiebuilders" (before: + #construction #building #australia). Full build of 046: 53.30s /
+  53.21s, -1.8 dBFS, check.py 0 issues on the real timings. Frames are untouched by this change.
+- **First video:** 044-raised-access-floor (tonight), then every video.
+- **Files:** engine/blueprint.py, engine/three_d.py, tools/check.py, videos/046-cfa-piles/spec.py, README.md.
 
 ### 2026-12-24 (content): 046 CFA piles
 - **What:** a new video for the infrastructure slot (Sat 26 Dec). Section through the ground: crushed rock working
@@ -1637,15 +1671,21 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 42. **Shared `drops()` helper:** 041 animates water drops running along a path (over a head flashing, out over a sill
     flashing). Move it into the engine for every waterproofing, drainage, gutter or stormwater topic. Impact: low.
 
-44. **Round prism helper in engine/three_d.py** (`cyl(cx, cz, r, y0, y1, sides)` and a lying version): 043 builds
-    its column, set-out ring and peeled tube from hand-made wedges, and 042 its pipe from slats. One helper for
-    columns, piles, pipes, tanks and culverts. Impact: low (faster, more consistent 3D models).
 45. **Hook bump, phase 2:** if watch time shows viewers leave in the first second, try a camera nudge on the 3D model
     with the punchline pop (a 3-4% push-in), so the first beat moves the picture as well as the text. Impact: low-medium.
 46. **Tiles in the 3D model, lapped:** 045's tiles are flat slabs in a grid; a slight per-row overlap and a darker
     tail edge would make the lapping read on the model, not only in the 2D section. Impact: low.
 47. **Sound per step type:** a soft "clack" when tiles, panels or boards land in the 2D section (the step's own
     placing moment), separate from the whoosh on the cut. Impact: low-medium (more on-screen events with sound).
+
+48. **Check what Instagram did to the 7-8-tag captions:** a one-off read of `caption` for the last few media ids
+    (maintenance.yml already has the token) would show whether the extra tags were dropped; if Instagram rewrote
+    captions, `_find_published()` should compare captions with hashtags stripped. Impact: low (reliability).
+49. **Second x-ray interlude:** let `META["xray"]` take a list, so long videos get a 3D "built so far" beat in the
+    first half and another in the second (pattern interrupts; the 3D model is on screen only ~25% of a video today).
+    Needs steps of 5s+ so the step's labels aren't cut. Impact: medium (retention, more 3D time).
+50. **Use `cyl()` / `pipe()` in new models:** round piles, pipes, tanks and culverts now take one line; retire the
+    hand-built wedge helpers as specs are written (old specs keep theirs). Impact: low (consistency).
 
 ## Tried and dropped
 

@@ -92,6 +92,8 @@ glass, precast, membrane, board, sand, pipe.
 line over the video) to invite comments; `META["question_at"] = "second"` puts it after the first line instead.
 The cover's 3D model is fitted automatically to fill the band between the headline and the title strip (up to 1.45x
 the spec's `cover_scale`, centred in the band); `META["cover_fit"] = False` uses the hand-set `cy_cover`/`cover_scale`. The cover's title strip carries the video's category on a dark chip (e.g. "STRUCTURAL", 40px) so the profile grid reads as a series mix; `META["cover_tag"] = "BATHROOM"` overrides the word, `False` keeps the old "HOW IT'S BUILT // STEP BY STEP" line (`COVER_TAG = False` engine-wide). Build the caption with `python -m engine.build videos/<slug> --caption-only`.
+Hashtags: Instagram allows five per Reel, so end the caption with five: four topic tags, most specific first, then `#trueblueaussiebuilders`. The engine's `caption()` keeps the account tag and the first four others of any longer list (older specs list 7-8; `HASHTAG_MAX` in engine/blueprint.py, `None` turns it off), and `tools/check.py` fails a caption that would still post more.
+Round parts in 3D models: `cyl(cx, cz, r, y0, y1, order, kind)` (columns, piles, tanks; `ri=` makes a ring, `a0`/`a1` keep part of it, e.g. the half behind a section cut) and `pipe(p0, p1, r, order, kind)` (a round member between two 3D points: pipes, ducts, culverts; `ri=` makes it hollow), both in engine/three_d.py.
 The hook claim is drawn at up to 84px (bigger than the title), shrinking only if its longest line is over about 16
 characters; keep hook lines to 16 characters or less (`META["hook_size"] = 64` restores the old size).
 Frame 0 shows the whole claim: every hook line is on screen from the first frame (Reels autoplay starts there, and a
@@ -174,5 +176,6 @@ latest post went out more than 2 h late.
 
 ## Rules for content
 - Typical Australian details only. Every caption says the engineer's design governs.
+- Five hashtags per caption (Instagram's limit), `#trueblueaussiebuilders` last.
 - No employer project names, drawings or photos.
 - Keep key text out of the bottom ~20% and right edge of the frame (Reels UI covers it).

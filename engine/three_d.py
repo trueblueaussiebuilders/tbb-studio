@@ -49,6 +49,34 @@ def member3d(p0, p1, w, h, order=0, kind="steel"):
     return Part(ring(p0) + ring(p1), order, kind)
 
 
+def cyl(cx, cz, r, y0, y1, order=0, kind="concrete", sides=12, ri=0.0, a0=0.0, a1=2 * math.pi):
+    """A round prism standing on the ground plan at (cx, cz), from y0 up to y1, as `sides` wedges: columns, piles,
+    tanks, pits. ri > 0 makes it a ring (a pipe or tube wall seen standing up); a0..a1 keeps only part of it, e.g.
+    a0=math.pi, a1=2 * math.pi for the half behind a section cut at z = cz. (043 and 046 used to build these by hand.)"""
+    out = []
+    for k in range(sides):
+        b0, b1 = a0 + (a1 - a0) * k / sides, a0 + (a1 - a0) * (k + 1) / sides
+        p = lambda a, rr, y: (cx + rr * math.cos(a), y, cz + rr * math.sin(a))
+        out.append(Part([p(b0, ri, y0), p(b0, r, y0), p(b1, r, y0), p(b1, ri, y0),
+                         p(b0, ri, y1), p(b0, r, y1), p(b1, r, y1), p(b1, ri, y1)], order, kind))
+    return out
+
+
+def pipe(p0, p1, r, order=0, kind="pipe", sides=10, ri=0.0):
+    """A round member between two 3D points (radius r, as `sides` slats or, with ri > 0, a hollow tube): pipes,
+    ducts, round bars, culverts, lying piles. Same vertex order as member3d, so it renders and explodes like one."""
+    d = _norm(_sub(p1, p0))
+    up = (0, 1, 0) if abs(d[1]) < 0.9 else (1, 0, 0)
+    u = _norm(_cross(d, up)); v = _norm(_cross(u, d))
+    def at(p, a, rr): return tuple(p[i] + rr * (math.cos(a) * u[i] + math.sin(a) * v[i]) for i in range(3))
+    out = []
+    for k in range(sides):
+        b0, b1 = 2 * math.pi * k / sides, 2 * math.pi * (k + 1) / sides
+        out.append(Part([at(p0, b0, ri), at(p0, b0, r), at(p0, b1, r), at(p0, b1, ri),
+                         at(p1, b0, ri), at(p1, b0, r), at(p1, b1, r), at(p1, b1, ri)], order, kind))
+    return out
+
+
 class Camera:
     def __init__(self, target, yaw, pitch, dist, scale, cx, cy, fov=900.0):
         self.t, self.dist, self.scale, self.cx, self.cy, self.f = target, dist, scale, cx, cy, fov

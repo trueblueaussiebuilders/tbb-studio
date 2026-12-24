@@ -389,12 +389,45 @@ def detail_close(ctx, a=1.0):
 QUESTION_FIRST = True    # the caption question opens the caption (was: after the first line)
 
 
+# Instagram caps a Reel's caption at five hashtags (announced 2025-12-18, rolled out gradually); every spec up to 046
+# ends with 7-8. caption() keeps the account tag plus the first four others in the spec's order (specs list the most
+# specific topic tags first and the generic ones, #construction #australia, last), so older specs need no edit.
+# A caption Instagram has to trim, or may one day refuse, is also a caption publish/instagram.py's recovery lookup
+# (_find_published compares captions exactly) can't match. HASHTAG_MAX = None turns the cap off.
+HASHTAG_MAX = 5
+BRAND_TAG = "#trueblueaussiebuilders"
+_TAG = re.compile(r"#\w+")
+
+
+def cap_hashtags(text, n=None):
+    """Trim the caption's trailing hashtag line(s) so the whole caption carries at most n hashtags (default
+    HASHTAG_MAX): the account tag always stays, then the earliest others; duplicates go first."""
+    n = HASHTAG_MAX if n is None else n
+    if not n: return text
+    lines = text.rstrip("\n").split("\n")
+    k = len(lines)
+    while k > 0 and lines[k - 1].strip() and not _TAG.sub("", lines[k - 1]).strip():
+        k -= 1                                            # lines[k:] hold only hashtags
+    body, tags = lines[:k], [t for l in lines[k:] for t in _TAG.findall(l)]
+    if not tags: return text
+    seen, uniq = set(), []
+    for t_ in tags:
+        if t_.lower() not in seen: seen.add(t_.lower()); uniq.append(t_)
+    room = max(0, n - len(_TAG.findall("\n".join(body))))
+    brand = [t_ for t_ in uniq if t_.lower() == BRAND_TAG]
+    others = [t_ for t_ in uniq if t_.lower() != BRAND_TAG][:max(0, room - len(brand[:1]))]
+    keep = set(others) | set(brand[:1] if room else [])
+    out = [t_ for t_ in uniq if t_ in keep]
+    return "\n".join(body + ([" ".join(out)] if out else [])).rstrip("\n")
+
+
 def caption(spec):
     """The Instagram caption. If META["question"] is set (one short, easy-to-answer question), it now opens the
     caption: Reels show only the caption's first line over the video (cut off before "... more"), so a question in
     the second paragraph was never seen by most viewers (0 comments on 017-021 with it there).
-    META["question_at"] = "second" puts it back after the first line. Specs without a question are unchanged."""
-    cap = spec.CAPTION.strip("\n")
+    META["question_at"] = "second" puts it back after the first line. Specs without a question are unchanged.
+    The trailing hashtags are capped at HASHTAG_MAX (see cap_hashtags)."""
+    cap = cap_hashtags(spec.CAPTION.strip("\n"))
     q = spec.META.get("question", "").strip()
     if not q: return cap
     if QUESTION_FIRST and spec.META.get("question_at", "first") == "first":
