@@ -41,6 +41,11 @@ Optional: `model3d()` (3D model for the hook, result and cover; the hook starts 
 an orange leader + tag naming them (the hook tag's plate, placed automatically clear of the model); set the words with
 `"tag": "STEEL TRUSSES"` in the xray dict (2-3 words, up to ~16 characters; without it the tag is the step's title),
 `"tag": False` drops it, `XRAY_TAG = False` in engine/blueprint.py turns it off engine-wide.
+`META["xray"]` can also be a list of these dicts for a second (third...) 3D beat later in the video, e.g.
+`[{"after_step": 3, "upto": 3, "hot": [3], "tag": "TILE BATTENS"}, {"after_step": 6, "upto": 6, "hot": [6], "tag": "LAPPED TILES"}]`:
+each gets its own window, orange parts, tag, shimmer and tick, and every second one orbits the other way so it doesn't
+look like a rerun. Pick steps of 5s+ whose labels have finished typing ~2.6s before the step ends (or add `"secs": 2.0`).
+`XRAY_MULTI = False` in engine/blueprint.py uses only the first.
 In the result, the 3D model rebuilds start to finish in build order (about 1.5s) before orbiting finished;
 turn that off per video with `META["replay"] = False`. Then the exploded view: every build order lifts apart (later
 orders higher, so each hidden layer shows), holds, and settles back just before the end card (the camera pulls back

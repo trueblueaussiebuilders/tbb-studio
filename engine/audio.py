@@ -196,16 +196,17 @@ XRAY_TAG_TICK = True     # a soft tick as the x-ray tag pops (META["xray_tag_sfx
 XRAY_TAG_NOTE = 88       # E6: sits on top of the x-ray shimmer's C major arpeggio, an octave above its last note
 
 
-def xray_tag_tick(tl, spec):
+def xray_tag_tick(tl, spec, w=None):
     """Time of the x-ray tag's pop (engine/blueprint.py draw_xray_tag: it fades up over 0.3s from XRAY_TAG_IN after the
-    interlude opens, the pop peaking ~0.25s in), or None if the video has no x-ray tag or the engine found no room."""
+    interlude opens, the pop peaking ~0.25s in), or None if the video has no x-ray tag or the engine found no room.
+    w: the interlude (default: the first)."""
     from engine import blueprint as bp
     if not XRAY_TAG_TICK or spec.META.get("xray_tag_sfx", True) is False: return None
-    w = bp.xray_window(spec, tl)
-    if not w or not bp.xray_tag_text(spec): return None
+    if w is None: w = bp.xray_window(spec, tl)
+    if not w or not bp.xray_tag_text(spec, bp._xc(spec, w)): return None
     import cairo
     ctx = cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 8, 8))      # only used to measure the tag's text
-    if not bp.xray_tag_layout(spec, tl, ctx): return None
+    if not bp.xray_tag_layout(spec, tl, ctx, w): return None
     return w[0] + bp.XRAY_TAG_IN + 0.12
 
 
@@ -258,10 +259,10 @@ def sfx(n, sr, tim, spec):
         _add(out, int((tl.step_start(i) - 0.3) * sr), _whoosh(sr, seed=i) * 0.55)     # peaks on the cut
     _add(out, int((tl.res0 - 0.4) * sr), _whoosh(sr, 0.6, seed=99) * 0.65)          # the result
     if hasattr(spec, "model3d"):
-        w = bp.xray_window(spec, tl)
-        if w: _add(out, int(w[0] * sr), _shimmer(sr) * 0.5)                           # x-ray interlude opens
-        tx = xray_tag_tick(tl, spec)
-        if tx is not None: _add(out, int(tx * sr), _tick(sr, XRAY_TAG_NOTE) * 0.5)    # x-ray tag pops up
+        for w in bp.xray_windows(spec, tl):                                            # each x-ray interlude
+            _add(out, int(w[0] * sr), _shimmer(sr) * 0.5)                               # ... opens
+            tx = xray_tag_tick(tl, spec, w)
+            if tx is not None: _add(out, int(tx * sr), _tick(sr, XRAY_TAG_NOTE) * 0.5)  # ... its tag pops up
         if bp.wipe_on(spec) and M.get("scan_sfx", True) is not False:                  # result: scan line wipe to 3D
             _add(out, int((tl.res0 + bp.result_3d_at(spec, tl)) * sr), _scan(sr) * 0.35)
         if M.get("replay_sfx", True) is not False:

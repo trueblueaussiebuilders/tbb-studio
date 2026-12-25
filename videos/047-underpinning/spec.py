@@ -17,7 +17,8 @@ META = {
     "hook_start": 1.0,                 # frame 0: the finished wall on its row of new concrete bays
     "hook_hot": [4, 6, 7],             # hook callout: the underpinning bays
     "hook_tag": "UNDERPINNING",
-    "xray": {"after_step": 6, "upto": 6, "hot": [6], "tag": "SECOND BAYS"},
+    "xray": [{"after_step": 4, "upto": 4, "hot": [4], "tag": "FIRST BAYS"},
+             {"after_step": 6, "upto": 6, "hot": [6], "tag": "SECOND BAYS"}],
     "steps": [
         ("CRACKED", "The footing sits on soft ground and has started to sink."),
         ("BAYS MARKED", "The footing is split into short bays, each with a number."),
@@ -298,9 +299,9 @@ def draw_section(ctx, t, tl):
         text(ctx, "FIRM GROUND", 540, FIRM + 32, 26, c3, alpha=kfl, bold=True, anchor="c", spacing=2)
     # step 4 labels
     c4 = tl.col(4, t)
-    label(ctx, clamp((t - s4 - 1.2) / 0.7), c4, (bay_x(0)[0] + BW / 2, 1000), (150, 1150), "MASS CONCRETE",
+    label(ctx, clamp((t - s4 - 1.0) / 0.7), c4, (bay_x(0)[0] + BW / 2, 1000), (150, 1150), "MASS CONCRETE",
           a=gone(t, s5 + 0.2))
-    label(ctx, clamp((t - s4 - 2.0) / 0.7), c4, (bay_x(3)[1] - 10, (FT1 + PK) / 2), (930, 1150), "GAP LEFT",
+    label(ctx, clamp((t - s4 - 1.6) / 0.7), c4, (bay_x(3)[1] - 10, (FT1 + PK) / 2), (930, 1150), "GAP LEFT",
           anchor="r", a=gone(t, s5 + 0.2))
     # step 5: detail A
     c5 = tl.col(5, t)

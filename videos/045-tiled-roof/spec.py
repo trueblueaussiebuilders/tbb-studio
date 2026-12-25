@@ -16,7 +16,8 @@ META = {
     "hook_start": 1.0,                 # frame 0: the finished roof corner, top rows left off so the battens show
     "hook_hot": [5, 6],                # hook callout: the tiles
     "hook_tag": "ROOF TILES",
-    "xray": {"after_step": 3, "upto": 3, "hot": [3], "tag": "TILE BATTENS"},
+    "xray": [{"after_step": 3, "upto": 3, "hot": [3], "tag": "TILE BATTENS"},
+             {"after_step": 6, "upto": 6, "hot": [6], "tag": "LAPPED TILES"}],   # 2nd 3D beat: rows laid
     "focus": {5: (540, 805, 1.0)},     # detail A sits in the top band
     "steps": [
         ("FASCIA + GUTTER", "The fascia is fixed to the truss ends. The gutter hangs off it."),

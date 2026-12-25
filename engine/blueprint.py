@@ -1213,6 +1213,43 @@ def _section(ctx, spec, tl, t):
     ctx.restore()
 
 
+class XrayWindow(tuple):
+    """(t0, t1) of one x-ray interlude, carrying its own META["xray"] dict (.cfg) and its index (.i)."""
+    def __new__(cls, t0, t1, cfg, i=0):
+        w = super().__new__(cls, (t0, t1)); w.cfg, w.i = cfg, i; return w
+
+
+XRAY_MULTI = True        # META["xray"] may be a list of interludes (False: only the first one is used)
+
+
+def xray_cfgs(M):
+    """The video's x-ray interludes as a list of dicts (META["xray"] may be one dict or a list of them)."""
+    xc = M.get("xray")
+    if not xc: return []
+    xs = [x for x in (xc if isinstance(xc, (list, tuple)) else [xc]) if x]
+    return xs if XRAY_MULTI else xs[:1]
+
+
+def _xray_one(spec, tl, cfg, i):
+    k = cfg["after_step"]
+    if not 1 <= k <= tl.n: return None
+    dur = tl.tim["steps"][k - 1]
+    L = min(cfg.get("secs", 2.6), dur - 1.8)
+    if L < 1.4: return None
+    t1 = tl.step_end(k)
+    return XrayWindow(t1 - L, t1, cfg, i)
+
+
+def xray_windows(spec, tl):
+    """Every x-ray interlude's window, in time order (overlapping or same-step ones after the first are dropped)."""
+    if not _model(spec): return []
+    out = []
+    for i, cfg in enumerate(xray_cfgs(spec.META)):
+        w = _xray_one(spec, tl, cfg, i)
+        if w and all(w[0] >= o[1] or w[1] <= o[0] for o in out): out.append(w)
+    return sorted(out)
+
+
 def xray_window(spec, tl):
     """Mid-video 3D "x-ray" interlude (opt-in via META["xray"]).
 
@@ -1221,29 +1258,36 @@ def xray_window(spec, tl):
       upto:       model parts with order <= upto are drawn solid (built so far); later ones are faint ghosts
       hot:        part orders drawn with orange edges (what this part of the video is about)
       secs:       optional length (default 2.6); scale: optional 3D size multiplier (default 0.92)
+    META["xray"] can also be a list of these dicts: one interlude each (see xray_windows); this returns the first.
     Returns (t0, t1) or None."""
-    cfg = spec.META.get("xray")
-    if not cfg or not _model(spec): return None
-    k = cfg["after_step"]
-    if not 1 <= k <= tl.n: return None
-    dur = tl.tim["steps"][k - 1]
-    L = min(cfg.get("secs", 2.6), dur - 1.8)
-    if L < 1.4: return None
-    t1 = tl.step_end(k)
-    return (t1 - L, t1)
+    ws = xray_windows(spec, tl)
+    return ws[0] if ws else None
 
 
 def _xray_amount(spec, tl, t):
-    w = xray_window(spec, tl)
-    if not w or not (w[0] <= t < w[1]): return 0.0, w
-    return min(ease((t - w[0]) / 0.3), ease((w[1] - t) / 0.3)), w
+    ws = xray_windows(spec, tl)
+    for w in ws:
+        if w[0] <= t < w[1]:
+            return min(ease((t - w[0]) / 0.3), ease((w[1] - t) / 0.3)), w
+    return 0.0, (ws[0] if ws else None)
+
+
+def _xc(spec, xw):
+    return getattr(xw, "cfg", None) or xray_cfgs(spec.META)[0]
+
+
+XRAY_SWEEP_ALT = True    # the 2nd (4th...) interlude orbits the other way, so a repeat shot doesn't look like a rerun
 
 
 def xray_view(spec, xw, t):
     """(cy, yaw, pitch, scale_mul) of the x-ray interlude's orbiting camera at time t (window xw)."""
-    cfg, xc = _model(spec)[1], spec.META["xray"]
+    cfg, xc = _model(spec)[1], _xc(spec, xw)
     u = clamp((t - xw[0]) / (xw[1] - xw[0]))
-    return cfg.get("cy_result", 820), cfg["yaw"] + 30 - 45 * ease(u), cfg.get("pitch", 18) + 6, xc.get("scale", 0.92)
+    if XRAY_SWEEP_ALT and getattr(xw, "i", 0) % 2:
+        yaw = cfg["yaw"] - 25 + 40 * ease(u)
+    else:
+        yaw = cfg["yaw"] + 30 - 45 * ease(u)
+    return cfg.get("cy_result", 820), yaw, cfg.get("pitch", 18) + 6, xc.get("scale", 0.92)
 
 
 def _xray_cam(spec, xw, t):
@@ -1261,12 +1305,14 @@ XRAY_TAG_IN = 0.4        # s after the interlude opens (the scan line has passed
 XRAY_TAG_Y = (430, 1214)  # the plate stays under the "3D // BUILT SO FAR" label and above the progress ticks
 
 
-def xray_tag_text(spec): return xray_tag_words(spec.META)
+def xray_tag_text(spec, xc=None): return xray_tag_words(spec.META, xc)
 
 
-def xray_tag_words(M):
-    """The x-ray tag's words for a META dict ("" for none)."""
-    xc = M.get("xray") or {}
+def xray_tag_words(M, xc=None):
+    """The x-ray tag's words for a META dict ("" for none); xc picks one interlude (default: the first)."""
+    if xc is None:
+        xs = xray_cfgs(M)
+        xc = xs[0] if xs else {}
     tag = xc.get("tag")
     if not XRAY_TAG or tag is False or not xc.get("hot"): return ""
     if not tag:
@@ -1275,18 +1321,20 @@ def xray_tag_words(M):
     return str(tag).strip().upper()
 
 
-def xray_tag_layout(spec, tl, ctx):
+def xray_tag_layout(spec, tl, ctx, w=None):
     """Where the x-ray tag goes, worked out once per timeline: clear of the model (built parts and ghosts) over the
-    whole orbit, with the shortest leader to a visible face of the orange parts. None if there's no tag or no room."""
-    w = xray_window(spec, tl)
-    key = w
+    whole orbit, with the shortest leader to a visible face of the orange parts. None if there's no tag or no room.
+    w: the interlude (default: the first)."""
+    if w is None: w = xray_window(spec, tl)
+    key = (tuple(w), getattr(w, "i", 0)) if w else None
     c = getattr(spec, "_xray_tag_cache", None)
-    if c and c[0] == key: return c[1]
+    if c is None or not isinstance(c, dict): c = spec._xray_tag_cache = {}
+    if key in c: return c[key]
     L = None
-    tag = xray_tag_text(spec) if w else ""
+    tag = xray_tag_text(spec, _xc(spec, w)) if w else ""
     if tag:
         import numpy as np
-        xc = spec.META["xray"]
+        xc = _xc(spec, w)
         hot = set(xc.get("hot", []))
         hl = lambda p: not p.base and p.order in hot
         parts = _model(spec)[0]
@@ -1306,7 +1354,7 @@ def xray_tag_layout(spec, tl, ctx):
                 mask = mask | _model_layer(spec, 0, 0, parts=keep, cam=_xray_cam(spec, w, t))[0]
             L = _place_tag(ctx, tag, mask, faces, *XRAY_TAG_Y)
             if L: break
-    spec._xray_tag_cache = (key, L)
+    c[key] = L
     return L
 
 
@@ -1316,7 +1364,7 @@ def draw_xray_tag(ctx, spec, tl, t, xw, alpha=1.0):
     k = clamp((t - xw[0] - XRAY_TAG_IN) / 0.3)
     a = alpha * k
     if a <= 0.01: return
-    L = xray_tag_layout(spec, tl, ctx)
+    L = xray_tag_layout(spec, tl, ctx, xw)
     if not L: return
     from engine import three_d as td
     cam = _xray_cam(spec, xw, t)
@@ -1723,7 +1771,7 @@ def draw_frame(spec, tl, t):
         kx_a, k3_a = kx, k3
     if kx > 0:
         # x-ray interlude: the 3D model so far, current work in orange, the rest as faint ghosts, orbiting
-        cfg, xc = m3[1], M["xray"]
+        cfg, xc = m3[1], _xc(spec, xw)
         hot = set(xc.get("hot", []))
         xcy, xyaw, xpitch, xsm = xray_view(spec, xw, t)
         _draw3d(ctx, spec, xcy, xyaw, alpha=kx_a, pitch=xpitch, scale_mul=xsm, highlight=lambda p: p.order in hot,

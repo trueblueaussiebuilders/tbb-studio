@@ -342,7 +342,38 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   The pattern stands: evening home/reno posts lead, infrastructure trails. 046 CFA piles tests a sequence claim that
   contradicts what people assume ("the cage went in after the concrete") on the weakest slot.
 
+- 2026-12-25: still likes only (insights permission not enabled; latest fetch 12-24 01:27 UTC). The four relay
+  posts at 7:30pm (040-043) sit at 5, 5, 0 and 1 likes at 17-89 h, all below the evening home/reno posts before the
+  scheduler drift (029 16, 032 22, 033 13). 042 (0) and 043 (1) are the two posts with the full claim on frame 0, but
+  they are also a civil "street" topic and a niche structural one, and every post since 034 has started low, so on
+  likes alone an account-wide fall in reach still can't be told from a hook or topic effect; views (Backlog #1) are
+  the only way to tell. 047 underpinning gives the reno slot a "you'd think that's impossible" claim on a home topic.
+
 ## Changelog
+
+### 2026-12-25: Second x-ray interlude: META["xray"] takes a list, so videos get a 3D "built so far" beat in each half (engine `xray_windows()`, `XrayWindow`, `XRAY_MULTI`, `XRAY_SWEEP_ALT`)
+- **What:** `META["xray"]` can now be a list of interlude dicts. Each one gets its own window (the last ~2.6s of its
+  step, or `secs`), its own solid/ghost split (`upto`), orange parts (`hot`), tag (placed and cached per interlude),
+  opening shimmer and tag tick. The second (and every even) interlude orbits the opposite way (yaw from -25 to +15
+  around the model's yaw instead of +30 to -15), so the repeat shot reads as a new angle rather than a rerun.
+  Overlapping or same-step entries after the first are dropped. A single dict works exactly as before (frames
+  pixel-identical), `XRAY_MULTI = False` uses only the first, `XRAY_SWEEP_ALT = False` keeps one orbit direction.
+  `tools/check.py` treats every interlude's tag as its own plate. Unposted videos upgraded: 045 tiled roof (+ after
+  step 6, "LAPPED TILES"), 046 CFA piles (+ after step 7, 2.0s, "EXPOSED BARS"), 047 underpinning (after step 4
+  "FIRST BAYS" + after step 6 "SECOND BAYS"; step 4's labels moved 0.2-0.4s earlier so they finish before the beat).
+- **Why:** Backlog #49 and area rotation (visuals/retention; the last four runs were captions/tooling, audio, hook,
+  pulse). Reviewing 045 and 046 as a phone viewer: from the x-ray (~16-18s) to the result (~48s) the screen is the
+  2D drawing for 30s, and steps 5-8 of a roof look alike frame to frame. The 3D model was on screen ~25% of a video;
+  a second beat adds ~2.6s of 3D and a pattern interrupt in the back half, where the first-half x-ray can't help.
+- **Checked:** before/after frames of 045 at 34.5s (was the 2D drawing, now the roof orbiting with the laid rows
+  orange and a "LAPPED TILES" tag) and 046 at 37.3s / 38.0s; 001, 022, 045 and 046 frames with single-dict specs
+  pixel-identical to the old engine (incl. inside 046's first x-ray and the cover). `tools/check.py --queue` on real
+  voice timings: 0 errors on 045, 046, 047 (one transient "3D small" warning on 047 at the wipe's first frame).
+  Full local build of 045 (tonight) with the production voice (Kokoro am_puck): 54.93s video / 54.87s audio, peak
+  -1.8 dBFS (same as recent builds); a frame pulled from the mp4 at 34.6s shows the second interlude.
+- **First video:** 045-tiled-roof (tonight), then 046, 047.
+- **Files:** engine/blueprint.py, engine/audio.py, tools/check.py, README.md, videos/045-tiled-roof/spec.py,
+  videos/046-cfa-piles/spec.py, videos/047-underpinning/spec.py.
 
 ### 2026-12-25 (content): 047 underpinning
 - **What:** a new video for the reno slot (Sun 27 Dec). Elevation along an old brick wall with the ground cut away: a
@@ -1696,11 +1727,15 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 48. **Check what Instagram did to the 7-8-tag captions:** a one-off read of `caption` for the last few media ids
     (maintenance.yml already has the token) would show whether the extra tags were dropped; if Instagram rewrote
     captions, `_find_published()` should compare captions with hashtags stripped. Impact: low (reliability).
-49. **Second x-ray interlude:** let `META["xray"]` take a list, so long videos get a 3D "built so far" beat in the
-    first half and another in the second (pattern interrupts; the 3D model is on screen only ~25% of a video today).
-    Needs steps of 5s+ so the step's labels aren't cut. Impact: medium (retention, more 3D time).
 50. **Use `cyl()` / `pipe()` in new models:** round piles, pipes, tanks and culverts now take one line; retire the
     hand-built wedge helpers as specs are written (old specs keep theirs). Impact: low (consistency).
+
+51. **X-ray hot faces:** the x-ray draws its orange parts with orange edges only, so parts in shadow (047's bays under
+    the footing, faces turned from the light) read as dark boxes with thin outlines. Give hot parts the hook's face
+    tint (`hot_fill`) in the interlude too. Impact: low-medium (sound-off readability of every mid-video 3D beat).
+52. **X-ray, phase 3:** `tools/check.py` warns when a video with a model has one interlude and a later step of 5.5s+
+    whose labels finish 2.6s before its end (a free slot for a second beat), so new specs don't miss it. Judge first
+    on watch time once views exist. Impact: low (consistency).
 
 ## Tried and dropped
 

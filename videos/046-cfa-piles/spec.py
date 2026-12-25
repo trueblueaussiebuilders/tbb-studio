@@ -16,7 +16,8 @@ META = {
     "hook_start": 1.0,                 # frame 0: the trimmed pile group, cages standing up out of the piles
     "hook_hot": [6],                   # hook callout: the steel cages
     "hook_tag": "STEEL CAGE",
-    "xray": {"after_step": 4, "upto": 4, "hot": [4], "tag": "CONCRETE FIRST"},
+    "xray": [{"after_step": 4, "upto": 4, "hot": [4], "tag": "CONCRETE FIRST"},
+             {"after_step": 7, "upto": 6, "hot": [6], "secs": 2.0, "tag": "EXPOSED BARS"}],   # 2nd 3D beat: cages in
     "focus": {3: (540, 805, 1.0)},     # detail A sits in the top band
     "steps": [
         ("WORKING PLATFORM", "A firm, level crushed rock platform is built for the heavy rig."),
