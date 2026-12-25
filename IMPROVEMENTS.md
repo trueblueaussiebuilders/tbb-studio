@@ -344,6 +344,21 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-12-25 (content): 047 underpinning
+- **What:** a new video for the reno slot (Sun 27 Dec). Elevation along an old brick wall with the ground cut away: a
+  stepped crack opens from the window corner as the footing settles into soft ground, the footing is split into seven
+  numbered bays (1 2 3 1 2 3 1), the number 1 pits are dug under the footing to the firm layer while the bays between
+  still carry the wall, poured short of the footing, dry packed (detail A: mortar rammed into the gap), then the 2s
+  and the 3s, a "FULL LENGTH" dimension, backfilled and the crack repaired. The 3D model is the wall on its footing
+  with the ground dug away in front; each pass of bays is its own build order, so the replay and the exploded view
+  show the hit and miss sequence, and the x-ray after the 2s shows bays 1 and 2 solid with the 3s still ghosts.
+- **Why:** "contradicts what you assume" claim about the thing on screen ("they dug under this house while it
+  stood"), the breakout form; a home topic for the reno slot (Backlog #32) that isn't a repeat of 011 re-stumping.
+- **Checked:** `tools/check.py` 0 issues on the real voice timings (first pass caught the dimension line through the
+  "BAYS 3" label: fixed); five camera angles on a contact sheet (yaw 34, pitch 18, scale 2.6 reads biggest); frames
+  at every step, the x-ray, the result, the exploded view and the cover reviewed.
+- **Files:** videos/047-underpinning/spec.py, queue.txt.
+
 ### 2026-12-24: Captions capped at Instagram's five hashtags + round-part helpers for 3D models (engine `cap_hashtags()`, `HASHTAG_MAX`; `three_d.cyl()` / `pipe()`)
 - **What:** (1) Instagram now allows five hashtags per Reel caption (announced 2025-12-18, rolled out gradually);
   every caption so far went out with 7-8. `caption()` now keeps `#trueblueaussiebuilders` plus the first four other
