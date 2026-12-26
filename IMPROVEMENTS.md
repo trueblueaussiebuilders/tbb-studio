@@ -349,9 +349,9 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   likes alone an account-wide fall in reach still can't be told from a hook or topic effect; views (Backlog #1) are
   the only way to tell. 047 underpinning gives the reno slot a "you'd think that's impossible" claim on a home topic.
 
-- 2026-12-26: still likes only (insights permission not enabled; latest fetch 12-25 01:19 UTC). 044 access floor
-  1 like at 16.8 h, 043 1, 042 0: the three newest posts are the lowest yet, all on slot at 7:30pm, so the hour is no
-  longer the explanation and an account-wide fall in reach still can't be told from a hook or topic effect without
+- 2026-12-26: still likes only (insights permission not enabled; latest fetch 12-26 01:10 UTC). 045 tiled roof 5
+  likes at 16.7 h, the best first fetch since 041 and again a home topic; 042 0, 043 1 and 044 1 at the same age were
+  the lowest yet, all on slot at 7:30pm, so the hour is no longer the explanation and an account-wide fall in reach still can't be told from a hook or topic effect without
   views (Backlog #1). The post runs and the relay are healthy (every post run since 12-24 succeeded; 045 posted on
   slot on 12-25). 048 cut and fill gives the civil slot a home-buyer topic (sloping blocks, new estates) with a claim
   about the ground itself ("this ground was built up, layer by layer") rather than another street fixture.
