@@ -46,6 +46,9 @@ an orange leader + tag naming them (the hook tag's plate, placed automatically c
 each gets its own window, orange parts, tag, shimmer and tick, and every second one orbits the other way so it doesn't
 look like a rerun. Pick steps of 5s+ whose labels have finished typing ~2.6s before the step ends (or add `"secs": 2.0`).
 `XRAY_MULTI = False` in engine/blueprint.py uses only the first.
+The interlude's orange parts get the hook's orange face tint (not orange edges only), coming up with the scan line and
+flashing once as the tag lands, so parts in shadow still read on a phone; `"fill": False` in an xray dict or
+`META["xray_fill"] = False` keeps edges only (`XRAY_HOT_FILL = False` engine-wide).
 In the result, the 3D model rebuilds start to finish in build order (about 1.5s) before orbiting finished;
 turn that off per video with `META["replay"] = False`. Then the exploded view: every build order lifts apart (later
 orders higher, so each hidden layer shows), holds, and settles back just before the end card (the camera pulls back

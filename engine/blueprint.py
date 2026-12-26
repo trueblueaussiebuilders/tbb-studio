@@ -1358,6 +1358,21 @@ def xray_tag_layout(spec, tl, ctx, w=None):
     return L
 
 
+XRAY_HOT_FILL = True     # the interlude's orange parts get the hook's orange face tint, not orange edges only
+
+
+def xray_hot_fill(spec, xc, xw, t):
+    """Face tint for the x-ray's orange (`hot`) parts. With edges alone, parts in shadow or turned from the light
+    (047's bays under the footing, 048's layer tops) read as dark boxes with thin outlines on a phone. The tint
+    comes up with the scan line (over 0.4s), then flashes once (HOT_POP) as the tag lands, so the parts and their
+    name pop together. Off per interlude with "fill": False in its xray dict, per video META["xray_fill"] = False,
+    engine-wide XRAY_HOT_FILL = False."""
+    if not (XRAY_HOT_FILL and spec.META.get("xray_fill", True) and xc.get("fill", True)): return 0.0
+    k = clamp((t - xw[0]) / 0.4)
+    pop = math.sin(math.pi * clamp((t - xw[0] - XRAY_TAG_IN) / 0.5)) if t > xw[0] + XRAY_TAG_IN else 0.0
+    return HOT_FILL * k + HOT_POP * pop
+
+
 def draw_xray_tag(ctx, spec, tl, t, xw, alpha=1.0):
     """The x-ray tag: fades up (with a small pop) once the interlude is open, its leader tracking the same face
     of the orange parts as the model orbits."""
@@ -1775,7 +1790,7 @@ def draw_frame(spec, tl, t):
         hot = set(xc.get("hot", []))
         xcy, xyaw, xpitch, xsm = xray_view(spec, xw, t)
         _draw3d(ctx, spec, xcy, xyaw, alpha=kx_a, pitch=xpitch, scale_mul=xsm, highlight=lambda p: p.order in hot,
-                ghost=lambda p: not p.base and p.order > xc["upto"])
+                ghost=lambda p: not p.base and p.order > xc["upto"], hot_fill=xray_hot_fill(spec, xc, xw, t))
         draw_xray_tag(ctx, spec, tl, t, xw, alpha=kx_a)       # names the orange parts (sound-off)
         text(ctx, "3D  //  BUILT SO FAR", 90, 385, 24, BLUE, alpha=0.9 * clamp(2 * kx - 1), bold=True, spacing=2)
     elif k3 > 0 and not (t >= tl.end0 and end_model_on(spec)):   # the end card carries the model on from here

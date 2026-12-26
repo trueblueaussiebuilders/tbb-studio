@@ -349,7 +349,50 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   likes alone an account-wide fall in reach still can't be told from a hook or topic effect; views (Backlog #1) are
   the only way to tell. 047 underpinning gives the reno slot a "you'd think that's impossible" claim on a home topic.
 
+- 2026-12-26: still likes only (insights permission not enabled; latest fetch 12-25 01:19 UTC). 044 access floor
+  1 like at 16.8 h, 043 1, 042 0: the three newest posts are the lowest yet, all on slot at 7:30pm, so the hour is no
+  longer the explanation and an account-wide fall in reach still can't be told from a hook or topic effect without
+  views (Backlog #1). The post runs and the relay are healthy (every post run since 12-24 succeeded; 045 posted on
+  slot on 12-25). 048 cut and fill gives the civil slot a home-buyer topic (sloping blocks, new estates) with a claim
+  about the ground itself ("this ground was built up, layer by layer") rather than another street fixture.
+
 ## Changelog
+
+### 2026-12-26: X-ray parts tinted orange, not outlined only (engine `xray_hot_fill()`, `XRAY_HOT_FILL`)
+- **What:** in every mid-video 3D interlude the orange (`hot`) parts now get the hook's orange face tint
+  (`HOT_FILL`), not just orange edges. The tint comes up with the scan line over 0.4s, then flashes once (`HOT_POP`,
+  the hook's pop) as the x-ray tag lands, so the parts and their name pop together. `"fill": False` in one xray dict,
+  `META["xray_fill"] = False` per video or `XRAY_HOT_FILL = False` engine-wide keeps the old edges-only look. No spec
+  changes; frames outside the interludes are untouched.
+- **Why:** Backlog #51. Reviewing 047 and 048 as a phone viewer: parts in shadow or turned from the light (047's bays
+  under the footing, 048's layer tops) read as dark boxes with thin orange outlines, so at phone size the eye couldn't
+  find what the tag named for most of the beat. The hook, cover and exploded view already tint their callout parts;
+  the interludes were the odd one out. Area: visuals (sound-off readability).
+- **Checked:** before/after frames 0.9s into all six interludes of 046, 047 and 048 (047's first and second bays now
+  read as solid orange blocks under the footing, 048's fill layers as an orange wedge; 046's cages slightly
+  stronger); `tools/check.py --queue` on real voice timings: 0 errors on 046, 047, 048 (047's known one-frame "3D
+  small" warning at the wipe); `--frames` builds of 046, 047, 048 and 001 (old spec) fine. Full local build of 046
+  (tonight) with the production voice (Kokoro am_puck): 53.30s video / 53.21s audio, peak -1.8 dBFS (same as recent
+  builds), 4.1 min on 2 cores; a frame pulled from the mp4 at 22.3s shows the piles tinted in the first interlude.
+- **First video:** 046-cfa-piles (tonight), then every video with an x-ray.
+- **Files:** engine/blueprint.py, README.md.
+
+### 2026-12-26 (content): 048 cut and fill
+- **What:** a new video for the civil slot (Mon 28 Dec). Section across a sloping block: natural surface and the pad
+  level set out with pegs, topsoil stripped (a blade sweeps it to a stockpile on the high side), the high side cut
+  down in passes (excavator; the dug wedge becomes open air), the soil carried across, spread in a thin layer on the
+  low side, rolled (padfoot roller), the next layer on and rolled, a compaction test with a "PASS" plate, the last
+  layers to pad level ("CONTROLLED FILL"), cut and fill batters trimmed, topsoil back on the batters and seeded. The
+  result names the CUT and FILL zones. The 3D model is a block of ground cut square at the front so the four fill
+  layers show as stripes on the section face (each pass its own build order); x-rays after step 4 ("FIRST LAYER")
+  and step 6 ("ROLLED + TESTED", 2.2s).
+- **Why:** civil is a slow slot; this tries a topic home buyers own (sloping blocks, new estates) with a claim about
+  the thing on screen that contradicts what people assume ("this ground was built up, layer by layer").
+- **Checked:** `tools/check.py` 0 issues on the real voice timings (first passes caught the model running off the
+  frame on the orbit: widths squeezed 0.75x in the model, NTS); camera at eight angles on two contact sheets (yaw -30,
+  pitch 22, scale 1.6 shows the layer stripes on the front face); frames at every step, both x-rays, the result, the
+  exploded view and the cover reviewed.
+- **Files:** videos/048-cut-and-fill/spec.py, queue.txt.
 
 ### 2026-12-25: Second x-ray interlude: META["xray"] takes a list, so videos get a 3D "built so far" beat in each half (engine `xray_windows()`, `XrayWindow`, `XRAY_MULTI`, `XRAY_SWEEP_ALT`)
 - **What:** `META["xray"]` can now be a list of interlude dicts. Each one gets its own window (the last ~2.6s of its
@@ -1730,9 +1773,11 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 50. **Use `cyl()` / `pipe()` in new models:** round piles, pipes, tanks and culverts now take one line; retire the
     hand-built wedge helpers as specs are written (old specs keep theirs). Impact: low (consistency).
 
-51. **X-ray hot faces:** the x-ray draws its orange parts with orange edges only, so parts in shadow (047's bays under
-    the footing, faces turned from the light) read as dark boxes with thin outlines. Give hot parts the hook's face
-    tint (`hot_fill`) in the interlude too. Impact: low-medium (sound-off readability of every mid-video 3D beat).
+53. **`prism()` helper in three_d:** 048 builds sloping ground, batters and fill layers as a 4-point section shape
+    extruded along z (a local `prism()`); embankments, retaining walls, ramps and kerbs all need the same. Move it into
+    engine/three_d.py next to `cyl()` / `pipe()`. Impact: low (faster, more accurate models).
+54. **Machines as shared helpers:** excavator arm, roller and dozer blade are drawn by hand in 012, 018, 030, 042 and
+    048, each slightly different. One set in the engine would make every earthworks step move consistently. Impact: low.
 52. **X-ray, phase 3:** `tools/check.py` warns when a video with a model has one interlude and a later step of 5.5s+
     whose labels finish 2.6s before its end (a free slot for a second beat), so new specs don't miss it. Judge first
     on watch time once views exist. Impact: low (consistency).
