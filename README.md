@@ -75,6 +75,12 @@ smoothly into frame 0 ("FOLLOW FOR MORE" sits above it); turn that off with `MET
 Every video gets a synthesised music bed ducked under the voice plus light sound effects (`engine/audio.py`);
 turn them off per video with `META["music"] = False` / `META["sfx"] = False` (the build replay's rising "tock" per part
 with `META["replay_sfx"] = False`, the x-ray tag's tick with `META["xray_tag_sfx"] = False`).
+Label ticks: each leader label in the 2D drawing gets a soft pitched tick as its text starts typing (alternating D6 / G6,
+at the replay ticks' level), so the steps have a small sound event every 2-3s that lands with what changes on screen,
+not only the whoosh at each cut. Automatic for every spec, old ones included: the engine runs the spec's own
+`draw_section` on a scratch surface with `label` / `leader` swapped for a recorder to find the times. No tick in the
+hook, during x-ray interludes or the result's 3D shot, within 0.45s of a step's cut, or closer than 0.5s to the last
+one. `META["label_sfx"] = False` turns them off for one video (`LABEL_TICK = False` in engine/audio.py engine-wide).
 Each category has its own bed (tempo, chord loop and arpeggio, all in C major so the effects fit; `STYLES` in
 engine/audio.py); borrow another category's with `META["music_style"] = "reno"`, or set `MUSIC_VARIETY = False` to
 give every video the original (civil) bed.

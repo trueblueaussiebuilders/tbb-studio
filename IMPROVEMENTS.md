@@ -356,7 +356,38 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   slot on 12-25). 048 cut and fill gives the civil slot a home-buyer topic (sloping blocks, new estates) with a claim
   about the ground itself ("this ground was built up, layer by layer") rather than another street fixture.
 
+- 2026-12-27: still likes only (insights permission not enabled; latest fetch 12-27 00:45 UTC). 046 CFA piles 5 likes
+  at 16.2 h, level with 045 tiled roof (5 at 16.7 h) and the best first fetch for an infrastructure post since the
+  channel's early days (040 3, 034 1, 028 3 at a similar age), with the sequence claim "the cage went in after the
+  concrete". One post, but it's the first time the weakest slot has matched the home posts on day one; keep sequence
+  claims that contradict what people assume for the slow slots (049 jump form core: "this core went up before the
+  floors"). 042-044 (0, 1, 1) are still the lowest, so a fall in reach still can't be told from a topic effect
+  without views (Backlog #1). Every post run since 12-24 succeeded, all on slot at 7:30pm.
+
 ## Changelog
+
+### 2026-12-27: Label ticks: a soft tick as each leader label lands in the 2D drawing (engine `audio.label_ticks()`, `LABEL_TICK`)
+- **What:** every leader label in the 2D drawing now gets a short pitched tick (the replay's woody knock, alternating
+  D6 / G6, at the replay ticks' level) as its text starts typing. The engine finds the times by running the spec's own
+  `draw_section` on a 4x4 scratch surface at 20 fps across the steps with `label` (and the older `leader`) swapped for
+  a recorder, so it follows each spec's own animation, old specs with their own label function included (~0.3s per
+  video). No tick in the hook, inside x-ray interludes or the result's 3D shot (the drawing is hidden), within 0.45s
+  of a step's cut (the whoosh marks it), or within 0.5s of the last tick. Never fails a build: any error means no
+  ticks. `META["label_sfx"] = False` per video, `LABEL_TICK = False` engine-wide. No spec changes.
+- **Why:** area rotation (audio; the last four runs were visuals x2, captions/tooling and content). Backlog #47. In the
+  phone review of 047, each 5-6s step had one sound event (the whoosh at the cut) and then only voice, while two or
+  three labels typed on. A quiet tick on each label puts a sound on what changes on screen every 2-3s (047: 13 ticks
+  over 42s of steps), the same cue the replay's ticks give the result.
+- **Checked:** detection on 047, 048, 049, 001 (own label), 005 (old `leader`) and 009 (own label): 7-15 ticks each,
+  none in x-ray windows. Mix before/after for 047: identical outside the 13 tick windows (max difference 0.0), peak
+  unchanged. First level (0.3, G5/C6) peaked at -28.7 dBFS, ~12 dB under the voice's RMS and mostly under speech, so
+  raised to the replay's 0.45 and moved above the voice's main range (D6/G6): -26.3 dBFS. A spectrogram of 047's
+  steps 3-4 before/after shows each tick as a short pitched mark at the label moments, clear in the pauses and
+  lighter under speech. `--frames` builds of 047, 048, 049 and 001 fine (frames are untouched: audio only). Full
+  local build of 047 (tonight) with the production voice (Kokoro am_puck): 54.40s video / 54.29s audio, peak -1.8 dBFS,
+  same as before the change.
+- **First video:** 047-underpinning (tonight), then every video.
+- **Files:** engine/audio.py, README.md.
 
 ### 2026-12-27 (content): 049 jump form core
 - **What:** a new video for the structural slot (Tue 29 Dec). Section through a concrete core: the raft with starter
@@ -1782,9 +1813,10 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     with the punchline pop (a 3-4% push-in), so the first beat moves the picture as well as the text. Impact: low-medium.
 46. **Tiles in the 3D model, lapped:** 045's tiles are flat slabs in a grid; a slight per-row overlap and a darker
     tail edge would make the lapping read on the model, not only in the 2D section. Impact: low.
-47. **Sound per step type:** a soft "clack" when tiles, panels or boards land in the 2D section (the step's own
-    placing moment), separate from the whoosh on the cut. Impact: low-medium (more on-screen events with sound).
-
+47. **Sound per step type, phase 2 (label ticks shipped 2026-12-27):** let specs cue their own placing moments
+    (049's "LIFT 4/5/6" counter, 048's "PASS" plate, tiles or panels landing) with a `SFX_CUES = [(t_fn, "clack")]`
+    list read by audio.sfx(), and give stamps (`stamp()`) a soft thud automatically the same way labels are found.
+    Impact: low-medium (049's step 7 has no label for 6s; the counter would fill it).
 48. **Check what Instagram did to the 7-8-tag captions:** a one-off read of `caption` for the last few media ids
     (maintenance.yml already has the token) would show whether the extra tags were dropped; if Instagram rewrote
     captions, `_find_published()` should compare captions with hashtags stripped. Impact: low (reliability).

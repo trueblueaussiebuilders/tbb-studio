@@ -210,6 +210,56 @@ def xray_tag_tick(tl, spec, w=None):
     return w[0] + bp.XRAY_TAG_IN + 0.12
 
 
+LABEL_TICK = True        # a soft tick as each leader label lands in the 2D drawing (META["label_sfx"] = False per video)
+LABEL_NOTES = (86, 91)   # D6 / G6, alternating label to label: in the beds' C major, above the voice's main range
+LABEL_GAP = 0.5          # s: at most one label tick per this long (two labels typing together get one tick)
+LABEL_CUT = 0.45         # s: no label tick this close after a step's cut (the whoosh already marks it)
+LABEL_LEVEL = 0.45       # same as the replay's ticks (under the x-ray tag's 0.5): heard over the voice, not a beat
+LABEL_FPS = 20          # how finely draw_section is sampled to find when each label starts typing
+
+
+def label_ticks(tl, spec):
+    """(time, midi note) for each leader label in the 2D drawing as its text starts typing on.
+
+    The spec's own draw_section is run on a scratch surface across the steps with its `label` (and the older
+    `leader`) swapped for a recorder, so the times follow each spec's own animation, including old specs that define
+    their own label. A label counts once, the first time it's both typing (p > 0.5, the text starts at half way) and
+    visible (a > 0.35). No tick while the 2D drawing is hidden (x-ray interludes, the result's 3D shot), in the hook,
+    right after a step's cut, or closer than LABEL_GAP to the last one. Never raises: on any error, no ticks."""
+    from engine import blueprint as bp
+    if not LABEL_TICK or spec.META.get("label_sfx", True) is False or not hasattr(spec, "draw_section"): return []
+    import cairo
+    seen, events, now = set(), [], [0.0]
+
+    def rec(ctx, p, col, tip, elbow, txt, *a, **k):
+        alpha = k.get("a", a[1] if len(a) > 1 and isinstance(a[1], (int, float)) else 1.0)
+        if p > 0.5 and alpha > 0.35 and txt not in seen:
+            seen.add(txt); events.append(now[0])
+
+    saved = {n: getattr(spec, n) for n in ("label", "leader") if hasattr(spec, n)}
+    try:
+        for n in saved: setattr(spec, n, rec)
+        ctx = cairo.Context(cairo.ImageSurface(cairo.FORMAT_A8, 4, 4))
+        f0, f1 = int(tl.step_start(1) * LABEL_FPS), int(tl.res0 * LABEL_FPS)
+        for f in range(f0, f1):
+            now[0] = f / LABEL_FPS
+            ctx.save(); spec.draw_section(ctx, now[0], tl); ctx.restore()
+    except Exception as e:
+        print(f"label ticks skipped ({e.__class__.__name__}: {e})"); return []
+    finally:
+        for n, v in saved.items(): setattr(spec, n, v)
+    hidden = [(w[0], w[1]) for w in bp.xray_windows(spec, tl)] if hasattr(spec, "model3d") else []
+    cuts = [tl.step_start(i) for i in range(1, tl.n + 1)]
+    out, last = [], -9.0
+    for te in sorted(events):
+        tk = te + 0.05                                    # the first letters are on screen a frame or two later
+        if any(a - 0.1 <= tk <= b + 0.1 for a, b in hidden): continue
+        if any(0 <= tk - c < LABEL_CUT for c in cuts): continue
+        if tk - last < LABEL_GAP: continue
+        out.append((tk, LABEL_NOTES[len(out) % 2])); last = tk
+    return out
+
+
 def _rms(x):
     return float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) if len(x) else 0.0
 
@@ -257,6 +307,8 @@ def sfx(n, sr, tim, spec):
     tl = bp.Timeline(tim)
     for i in range(1, tl.n + 1):                                                       # new step
         _add(out, int((tl.step_start(i) - 0.3) * sr), _whoosh(sr, seed=i) * 0.55)     # peaks on the cut
+    for tk, m in label_ticks(tl, spec):                                                # labels landing in the drawing
+        _add(out, int(tk * sr), _tick(sr, m) * LABEL_LEVEL)
     _add(out, int((tl.res0 - 0.4) * sr), _whoosh(sr, 0.6, seed=99) * 0.65)          # the result
     if hasattr(spec, "model3d"):
         for w in bp.xray_windows(spec, tl):                                            # each x-ray interlude
