@@ -358,6 +358,24 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-12-27 (content): 049 jump form core
+- **What:** a new video for the structural slot (Tue 29 Dec). Section through a concrete core: the raft with starter
+  bars, the first two lifts formed and poured from the ground with climbing anchors cast in, the climbing form craned
+  on and hung on the anchors (wall forms on all four faces, top deck, main deck, hanging deck, rails, brackets,
+  jacks), steel fixed and the next lift poured, forms pulled back, the rig jacked up one lift, then the cycle three
+  more times with a "LIFT 4/5/6" counter, and the floor slabs following below on columns, tied into the core. The 3D
+  model is the core as a tube on its raft (each lift a build order), the climbing form around the top and three
+  floor plates either side lower down, so the result's replay shows the core climbing before the floors arrive.
+  X-rays after step 2 ("FIRST LIFTS") and step 7 ("CLIMBING FORM").
+- **Why:** a "contradicts what you assume" sequence claim about the thing on screen ("this core went up before the
+  floors"), the breakout form; a structural topic not done yet (031 already covered deck + studs, so no composite slab).
+- **Checked:** `tools/check.py` on the real voice timings: 0 errors, two one-frame "3D small" warnings at the scan
+  line's first frame (x-ray 1 and the result replay; the full frames read well). Camera scale 1.0 vs 1.5 vs 1.8 on a
+  contact sheet (1.0 left the model at about a quarter of the frame; 1.8 fills the hook and the result and stays in
+  frame). Frames at every step, both x-rays, the result, the exploded view, the end card and the cover reviewed;
+  the title block's drawing name shortened so it isn't cut off.
+- **Files:** videos/049-jump-form-core/spec.py, queue.txt.
+
 ### 2026-12-26: X-ray parts tinted orange, not outlined only (engine `xray_hot_fill()`, `XRAY_HOT_FILL`)
 - **What:** in every mid-video 3D interlude the orange (`hot`) parts now get the hook's orange face tint
   (`HOT_FILL`), not just orange edges. The tint comes up with the scan line over 0.4s, then flashes once (`HOT_POP`,
