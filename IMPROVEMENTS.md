@@ -364,7 +364,38 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   floors"). 042-044 (0, 1, 1) are still the lowest, so a fall in reach still can't be told from a topic effect
   without views (Backlog #1). Every post run since 12-24 succeeded, all on slot at 7:30pm.
 
+- 2026-12-28: still likes only (insights permission not enabled; the 12-28 01:03 UTC run again got "(#10) Application
+  does not have permission"). 047 underpinning 4 likes at 16.6 h, in line with the recent home posts at first fetch
+  (045 5, 041 5) but well under the reno breakouts 017 and 029; 046 CFA piles has kept climbing to 7 at 40.6 h, the
+  best infrastructure post since 005 (9), so the sequence claim ("the cage went in after the concrete") is now ahead
+  of every other infrastructure hook over two days, not only on day one. Every post run since 12-24 succeeded, all
+  on slot at 7:30pm. 050 lift installation gives the commercial slot an everyday-use topic with a claim about the
+  thing on screen ("this lift is balanced by a steel stack").
+
 ## Changelog
+
+### 2026-12-28: Blueprint print-in at the first cut: the hook hands over to a full blueprint, not a near-empty frame (engine `ghost_intro()`, `GHOST_INTRO`)
+- **What:** as step 1 starts, a scan line (the same one the 2D/3D handovers use) runs down the drawing band over
+  0.7s. Above it the hook is gone and the finished blueprint (the ghost mask) is printed at 62% strength in a pale
+  blue; below it the hook is still fading out. The full blueprint holds for 0.4s, then settles to the normal 18% ghost
+  over 0.8s as step 1's own linework goes on. The section camera holds the full drawing until the print is done
+  (step 1's glide onto its work starts ~0.55s later, capped at 30% of the step). Automatic for every spec with a
+  ghost; `META["ghost_intro"] = False` per video, `GHOST_INTRO = False` engine-wide. No spec changes; frames outside
+  the first ~2s of step 1 are untouched.
+- **Why:** area rotation (hook/retention; the last six runs were audio, visuals x2, captions/tooling, audio, hook).
+  Reviewing 049 and 050 frame by frame as a phone viewer: from ~3.6s to ~5s (the cut from the hook, where Reels
+  viewers decide to stay) the screen was a cross-fade into an almost empty, dark frame (049: a ground line, the top of
+  the raft and the ghost at 18%), the weakest moment in an otherwise busy video. Now that second shows the whole
+  structure about to be built, bright, with a moving scan line, then the build starts.
+- **Checked:** before/after frames of 049 at 3.5-5.8s (4.1s and 4.3s were a dark frame with the raft outline, now the
+  full core section with the climbing form and floors) and 050 at 3.95-4.9s; the hook above the scan line is clipped
+  cleanly (no blueprint over the hook text). 001 (old spec, no model data in its hook) builds and prints its slab
+  section the same way. `tools/check.py --queue`: 0 errors on 048, 049, 050, the same one-frame "3D small" wipe
+  warnings as before the change. Full local build of 048 (tonight) with the production voice (Kokoro am_puck):
+  58.67s video / 58.62s audio, peak -1.8 dBFS (audio untouched); frames pulled from the mp4 at 3.9s and 4.25s show the
+  scan line printing the sloping-block section.
+- **First video:** 048-cut-and-fill (tonight), then every video.
+- **Files:** engine/blueprint.py, README.md.
 
 ### 2026-12-28 (content): 050 lift installation
 - **What:** a new video for the commercial slot (Wed 30 Dec). Section through a traction lift shaft: the shaft walls
@@ -1729,7 +1760,7 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
    API says `(#10) Application does not have permission`. Add `instagram_manage_insights` to the Meta app, generate a
    new Page token for the account with it ticked, and update the IG_ACCESS_TOKEN secret. Impact: unlocks every
    data-driven decision below.
-2. **Watch the relay for a week (shipped 2026-12-19; 12-20 and 12-21 posted at 7:30pm on the relay).** Each day should show one "Post relay" run that starts a
+2. **Watch the relay (shipped 2026-12-19; every day 12-20 to 12-27 posted at 7:30pm on the relay, so it looks solid).** Each day should show one "Post relay" run that starts a
    post run at ~5:30pm Melbourne, and insights.csv `late_h` should be ~0.0-0.1. If a day is missed, look for a
    failed post run (a failure stops the chain until the next scheduled run restarts it). If the chain breaks often,
    add a retry: after a failed build, one more relay attempt at 6:15pm (needs a retry counter so it can't loop).
@@ -1852,6 +1883,13 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 52. **X-ray, phase 3:** `tools/check.py` warns when a video with a model has one interlude and a later step of 5.5s+
     whose labels finish 2.6s before its end (a free slot for a second beat), so new specs don't miss it. Judge first
     on watch time once views exist. Impact: low (consistency).
+
+55. **Print-in, phase 2 (print-in shipped 2026-12-28):** a soft rising "scan" sound under the first-cut print-in (the
+    result's wipe already has one), and judge on watch time whether the 3s retention point moves once views exist.
+    Impact: low-medium.
+56. **Hook camera move:** the hook's 3D model only turns 14 degrees over ~3.6s, so frames 0-3s look almost the same
+    (049 review). A slow push-in (scale 1.0 -> 1.06) with the turn, or a small lift of the camera, would make the
+    first seconds move without touching the claim. Overlaps #45. Impact: low-medium.
 
 ## Tried and dropped
 

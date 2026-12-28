@@ -940,6 +940,9 @@ def section_camera(spec, tl, t):
         a, b = ex(i - 1), plan[i][:3]
         dur = max(tl.tim["steps"][i - 1], 0.1)
         el = t - tl.step_start(i)
+        if i == 1:                                 # blueprint print-in: hold the full drawing until it's printed
+            hold = min(ghost_intro_hold(spec, tl), 0.3 * dur)
+            el, dur = max(0.0, el - hold), max(dur - hold, 0.1)
         if fast(i):
             u = ease(el / min(FOCUS_ARRIVE, 0.4 * dur))
             b = (b[0], b[1], b[2] * (1 + FOCUS_CREEP * clamp(el / dur)))
@@ -1018,12 +1021,57 @@ def ghost_alpha(spec, tl, t):
     return GHOST_ALPHA * clamp((t - tl.s(1) + 0.1) / GHOST_IN) * (1 - ease((t - tl.res0) / GHOST_OUT))
 
 
+# Blueprint print-in at the first cut: the hook used to cross-fade into a nearly empty frame (a ground line and the
+# ghost at 18%), the riskiest second of a Reel. Now a scan line runs down the drawing band as step 1 starts and
+# prints the finished blueprint (the ghost) at full strength behind it, holds it a moment so the viewer sees the
+# whole thing about to be built, then settles it to the normal ghost as step 1's own linework goes on. The section
+# camera holds the full drawing until the scan is done, then glides onto step 1's work as before.
+# META["ghost_intro"] = False turns it off for one video (GHOST_INTRO = False engine-wide; also off with the ghost).
+GHOST_INTRO = True
+GHOST_INTRO_ALPHA = 0.62     # ghost strength behind the scan line (the normal ghost is GHOST_ALPHA = 0.18)
+GHOST_INTRO_T0 = -0.15       # s from step 1's start that the scan line sets off (the hook is fading out)
+GHOST_INTRO_SCAN = 0.7       # s for the scan line to cross the drawing band
+GHOST_INTRO_HOLD = 0.4       # s the full blueprint holds after the scan
+GHOST_INTRO_FADE = 0.8       # s to settle to the normal ghost
+
+
+def ghost_intro_on(spec):
+    M = spec.META
+    return GHOST and GHOST_INTRO and M.get("ghost", True) is not False and M.get("ghost_intro", True) is not False
+
+
+def ghost_intro(spec, tl, t):
+    """(scan progress k 0..1, extra ghost alpha above the scan line) for the print-in, or (None, 0.0) outside it."""
+    if not ghost_intro_on(spec): return None, 0.0
+    t0 = tl.s(1) + GHOST_INTRO_T0
+    t1 = t0 + GHOST_INTRO_SCAN
+    t2 = t1 + GHOST_INTRO_HOLD
+    if t < t0 or t >= t2 + GHOST_INTRO_FADE or t >= tl.step_end(1): return None, 0.0
+    k = clamp((t - t0) / GHOST_INTRO_SCAN)
+    a = GHOST_INTRO_ALPHA - (GHOST_INTRO_ALPHA - GHOST_ALPHA) * ease((t - t2) / GHOST_INTRO_FADE)
+    return k, max(0.0, a - ghost_alpha(spec, tl, t))
+
+
+def ghost_intro_hold(spec, tl):
+    """s into step 1 that the section camera holds the full drawing (while the blueprint prints), else 0."""
+    return max(0.0, GHOST_INTRO_T0 + GHOST_INTRO_SCAN) if ghost_intro_on(spec) else 0.0
+
+
 def _ghost(ctx, spec, tl, t):
     a = ghost_alpha(spec, tl, t)
-    if a <= 0: return
+    k, xa = ghost_intro(spec, tl, t)
+    if a <= 0 and xa <= 0: return
     m = ghost_mask(spec, tl)
     if not m: return
-    ctx.set_source_rgba(*BLUE, a); ctx.mask_surface(m[0], 0, 0)
+    if a > 0:
+        ctx.set_source_rgba(*BLUE, a); ctx.mask_surface(m[0], 0, 0)
+    if xa > 0:                                  # the print-in: the full blueprint above the scan line
+        ctx.save()
+        mtx = ctx.get_matrix(); ctx.identity_matrix()
+        ctx.new_path(); ctx.rectangle(0, 0, W, wipe_y(k)); ctx.clip()
+        ctx.set_matrix(mtx)
+        ctx.set_source_rgba(*mix(BLUE, WHITE, 0.15), xa); ctx.mask_surface(m[0], 0, 0)
+        ctx.restore()
 
 
 # "Up next" pulse (ghost, phase 2): in the last moments of each step, the ghost of the part the NEXT step builds
@@ -1712,6 +1760,10 @@ def draw_frame(spec, tl, t):
     # hook
     if t < tl.hook + 0.4:
         a = 1 - clamp((t - tl.hook + 0.2) / 0.5)
+        gk, _ = ghost_intro(spec, tl, t)
+        ctx.save()
+        if gk is not None and ghost_mask(spec, tl):   # blueprint print-in: the hook only shows below the scan line
+            ctx.new_path(); ctx.rectangle(0, wipe_y(gk), W, H); ctx.clip()
         size, gap = hook_type(ctx, spec)
         y0 = HOOK_Y0 if m3 else 760
         last = len(M["hook"]) - 1
@@ -1760,6 +1812,7 @@ def draw_frame(spec, tl, t):
             if hl:                                     # the claim's tag on the model (META["hook_tag"])
                 draw_hook_tag(ctx, spec, cfg.get("cy_hook", 1010), yaw, alpha=a, appear=appear,
                               pop=(hook_pop(spec, t) - HOT_FILL) / HOT_POP)
+        ctx.restore()
 
     # section label + the video's own drawing
     kx, xw = _xray_amount(spec, tl, t)
@@ -1808,6 +1861,9 @@ def draw_frame(spec, tl, t):
     if wipe:
         ctx.restore()
         draw_wipe_line(ctx, ys, k3)
+    gk, _ = ghost_intro(spec, tl, t)
+    if gk is not None and 0 < gk < 1 and ghost_mask(spec, tl):
+        draw_wipe_line(ctx, wipe_y(gk), gk)      # the blueprint print-in's scan line
 
     # step panel
     def panel(num_txt, title, body, t0, t1, last=False, swap=None):

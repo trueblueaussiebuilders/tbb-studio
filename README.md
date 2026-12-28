@@ -130,6 +130,12 @@ Blueprint ghost: during the steps the finished drawing (linework only, no labels
 under the live drawing, so step 1 starts on a full blueprint and each step fills in part of it. The engine renders
 it once from `draw_section` just before the result; keep anything that shouldn't be in it (a moving tool, a stamp)
 gone by then. `META["ghost"] = False` turns it off for one video.
+Blueprint print-in: at the cut from the hook to step 1, a scan line runs down the drawing band (the hook only shows
+below it) and prints that finished blueprint at full strength behind it; it holds for ~0.4s and then settles to the
+faint ghost as step 1's own linework goes on, and the section camera holds the full drawing until the print is done.
+So the first frames after the hook show the whole thing about to be built instead of a nearly empty frame. Automatic
+for every spec with a ghost; `META["ghost_intro"] = False` turns it off for one video (`GHOST_INTRO = False` in
+engine/blueprint.py engine-wide).
 "Up next" pulse: in the last second of each step (steps of 2.6s or more), the linework the next step draws lights up
 once in bright blue under the live drawing, so each step ends on a "coming up" cue and the eye is already on the spot
 when the next step starts. Automatic: the engine takes the next step's orange linework near its end (labels, text,
