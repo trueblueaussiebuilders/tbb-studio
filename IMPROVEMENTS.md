@@ -366,6 +366,27 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-12-28 (content): 050 lift installation
+- **What:** a new video for the commercial slot (Wed 30 Dec). Section through a traction lift shaft: the shaft walls
+  and pit, plumb lines hung down the shaft, rail brackets and the four guide rails stood up in sections, the
+  counterweight frame at the top of its rails filled block by block, the machine beam, motor and sheave, the car frame
+  and cabin built at the bottom floor, the ropes drawn on from the crosshead over the sheave to the counterweight (with
+  opposite "car up / counterweight down" arrows), landing doors at every floor, spring buffers in the pit and a test
+  run (the car rises to L1 and back while the counterweight passes it the other way). In the result the car runs up
+  to L3 with "CAR" and "COUNTERWEIGHT" named in orange as they pass. The 3D model is the shaft cut open at the front
+  beside three floor plates, with the counterweight near the top, the sheave under the roof slab and the car at the
+  bottom (rails, counterweight, machine, car, ropes and door frames are build orders 3-8). X-rays after step 4
+  ("COUNTERWEIGHT") and step 6 ("LIFT CAR").
+- **Why:** a commercial topic everyone uses daily, with a "contradicts what you assume" claim about the thing on
+  screen ("this lift is balanced by a steel stack"; most people picture the motor hauling the whole car).
+- **Checked:** full local build with the production voice (Kokoro am_puck): 56.67s video / 56.62s audio, peak -1.8
+  dBFS. `tools/check.py` on the real voice timings: 0 errors, three one-frame "3D small" warnings at the scan line's
+  first frame (both x-rays and the result). Camera on two contact sheets: the first models (floors on both sides, yaw
+  -28) hid the counterweight and left no room for the hook tag (the front counterweight rail sat on its face centre);
+  floors on the lobby side only, rails beside the counterweight, yaw -12, scale 2.7 shows the orange counterweight
+  with its tag. Frames at every step, both x-rays, the result, the end card and the cover reviewed.
+- **Files:** videos/050-lift-installation/spec.py, queue.txt.
+
 ### 2026-12-27: Label ticks: a soft tick as each leader label lands in the 2D drawing (engine `audio.label_ticks()`, `LABEL_TICK`)
 - **What:** every leader label in the 2D drawing now gets a short pitched tick (the replay's woody knock, alternating
   D6 / G6, at the replay ticks' level) as its text starts typing. The engine finds the times by running the spec's own
