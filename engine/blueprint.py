@@ -576,10 +576,74 @@ def _hot_faces(spec, cam, parts=None, hl=None):
     return out
 
 
-def _tag_cam(spec, cy, yaw):
+def _tag_cam(spec, cy, yaw, z=1.0):
     from engine import three_d as td
     cfg = _model(spec)[1]
-    return td.Camera(cfg["target"], yaw, cfg.get("pitch", 18), cfg["dist"], cfg["scale"], 540, cy)
+    return td.Camera(cfg["target"], yaw, cfg.get("pitch", 18), cfg["dist"], cfg["scale"] * z, 540, cy)
+
+
+# Hook push-in: the hook's model used to only turn 14 degrees over ~3s, so frames 0-3s looked almost the same (049
+# review). Now the camera also pushes in slowly over the hook, HOOK_PUSH (10%) in all, eased out so it moves from
+# frame 0, with the lens and the tag tracking it. As much of the move as fits goes past the spec's framing (scale
+# 1 -> 1 + push, capped so the pushed-in model stays inside the safe area: x 60-1000, above the Reels UI, under the
+# hook text, and the tag still finds clear space); the rest starts a touch wider on frame 0 (scale 1 - pull), so a
+# model that already fills its band still gets the full move. The end card eases back to frame 0's scale, so the
+# loop stays seamless. META["hook_push"] = 0.05 sets the move per video (0 or False: off), HOOK_PUSH = 0 engine-wide.
+HOOK_PUSH = 0.10
+HOOK_PUSH_MIN = 0.025        # below this the move isn't worth having: no push
+HOOK_SAFE_X = (60, 1000)     # the pushed-in model (and its ground plate) stays inside these ...
+HOOK_SAFE_BOTTOM = 1530      # ... and above this (the Reels caption/UI covers the bottom 20%)
+
+
+def hook_push_max(spec, ctx=None):
+    """The hook's push-in for this video (0..HOOK_PUSH), worked out once (cached on the spec): the most (up to the
+    requested amount) that keeps the finished model, at the hook's last angle, inside the safe area and below the
+    hook text."""
+    if hasattr(spec, "_hook_push"): return spec._hook_push
+    want = spec.META.get("hook_push", HOOK_PUSH)
+    want = float(want or 0.0)
+    p = 0.0
+    m3 = _model(spec)
+    if m3 and want > 0:
+        import numpy as np
+        cfg = m3[1]
+        cy, yaw = cfg.get("cy_hook", 1010), cfg["yaw"] + 14
+        top = HOOK_Y0 + 40
+        if ctx is not None:
+            size, gap = hook_type(ctx, spec)
+            top = HOOK_Y0 + (len(spec.META["hook"]) - 1) * gap + HOOK_SUB_GAP + 12
+        def fits(q):
+            if q <= 0: return True
+            a = _model_layer(spec, cy, yaw, cam=_tag_cam(spec, cy, yaw, 1 + q))[0]
+            ys, xs = np.nonzero(a)
+            if not len(xs): return False
+            a0 = _model_layer(spec, cy, yaw)[0]                      # don't fail a model that already sits there
+            ys0, xs0 = np.nonzero(a0)
+            return (xs.min() >= min(HOOK_SAFE_X[0], xs0.min()) and xs.max() <= max(HOOK_SAFE_X[1], xs0.max())
+                    and ys.max() <= max(HOOK_SAFE_BOTTOM, ys0.max()) and ys.min() >= min(top, ys0.min()))
+        q = want
+        while q >= HOOK_PUSH_MIN:
+            if fits(q): p = q; break
+            q -= 0.01
+    spec._hook_push = round(p, 3)
+    return spec._hook_push
+
+
+def hook_zoom_range(spec):
+    """(scale on frame 0, scale at the cut) for the hook's model: the move is HOOK_PUSH in all, as much of it as fits
+    past the spec's framing (hook_push_max), the rest by starting wider."""
+    want = spec.META.get("hook_push", HOOK_PUSH)
+    want = float(want or 0.0)
+    if want <= 0 or not _model(spec): return 1.0, 1.0
+    p = min(hook_push_max(spec), want)
+    return 1 - (want - p), 1 + p
+
+
+def hook_zoom(spec, tl, t):
+    """Camera scale multiplier for the hook's model at time t: frame 0's scale, easing out to the cut's."""
+    z0, z1 = hook_zoom_range(spec)
+    u = clamp(t / max(tl.hook + 0.4, 0.5))
+    return z0 + (z1 - z0) * (1 - (1 - u) ** 2)
 
 
 def _model_layer(spec, cy, yaw, highlight=None, solid_only=False, parts=None, cam=None):
@@ -612,8 +676,11 @@ def hook_tag_layout(spec, ctx):
         cy, yaw = cfg.get("cy_hook", 1010), cfg["yaw"]
         rgb = _model_layer(spec, cy, yaw, highlight=hl)[1]
         mask = np.zeros((H, W), bool)                               # the tag may sit on the ground plate, not on the build
-        for dy in (0, 7, 14):
-            mask = mask | _model_layer(spec, cy, yaw + dy, solid_only=True)[0]
+        hook_push_max(spec, ctx)                                    # ... over the hook's push-in too
+        z0, zp = hook_zoom_range(spec)
+        zm = z0 + (zp - z0) * 0.75
+        for dy, z in ((0, z0), (0, 1.0), (7, zm), (7, 1.0), (14, 1.0), (14, zp)):
+            mask = mask | _model_layer(spec, cy, yaw + dy, solid_only=True, cam=_tag_cam(spec, cy, yaw + dy, z))[0]
         # visible callout faces: the face centre's pixel is orange-tinted (red well above blue), not hidden
         # prefer callout parts that are already built on frame 0 (the hook starts the model hook_start built)
         parts = _model(spec)[0]
@@ -629,7 +696,7 @@ def hook_tag_layout(spec, ctx):
                 faces.append((pi, fi, x, y))
         size, gap = hook_type(ctx, spec)
         sub_y = HOOK_Y0 + (len(spec.META["hook"]) - 1) * gap + HOOK_SUB_GAP
-        discs = lens_discs(spec, ctx, cy, (yaw, yaw + 7, yaw + 14))
+        discs = lens_discs(spec, ctx, cy, (yaw, yaw, yaw + 7, yaw + 14), (z0, 1.0, zm, zp))
         if discs:                                   # hook lens on: the tag keeps clear of it, leader from its ring
             gy, gx = np.ogrid[:H, :W]
             for dx_, dy_, r in discs:
@@ -637,6 +704,9 @@ def hook_tag_layout(spec, ctx):
             ll = hook_lens_layout(spec, ctx)
             faces = [(ll["pi"], ll["fi"], discs[0][0], discs[0][1])]
         L = _place_tag(ctx, tag, mask, faces, sub_y + 34, HOOK_TAG_BOTTOM)
+        if L is None and zp > 1:                    # no room for the tag past the framing: keep the tag, start wider
+            spec._hook_push = 0.0
+            return hook_tag_layout(spec, ctx)
     spec._hook_tag_layout = L
     return L
 
@@ -665,7 +735,7 @@ def _place_tag(ctx, tag, mask, faces, ytop, ybot, xr=HOOK_TAG_X):
     return {"tag": tag, "pi": best[1], "fi": best[2], "x": best[3], "y": best[4], "pw": pw, "ph": ph}
 
 
-def draw_hook_tag(ctx, spec, cy, yaw, alpha=1.0, appear=None, pop=0.0):
+def draw_hook_tag(ctx, spec, cy, yaw, alpha=1.0, appear=None, pop=0.0, z=1.0):
     """Hook tag: a short orange leader from the part the hook's claim is about to a 2-3 word tag
     (META["hook_tag"], e.g. "SAND SURROUND"), so the claim reads with the sound off. Drawn on frame 0 of the hook
     and faded back in at the end of the end card, so the loop stays seamless. pop (0..1) briefly enlarges the plate
@@ -676,10 +746,10 @@ def draw_hook_tag(ctx, spec, cy, yaw, alpha=1.0, appear=None, pop=0.0):
     part = _model(spec)[0][L["pi"]]
     if appear is not None: alpha *= clamp(appear(part) * 2 - 1)
     if alpha <= 0.01: return
-    cam = _tag_cam(spec, cy, yaw)
+    cam = _tag_cam(spec, cy, yaw, z)
     vv = [cam.view(part.v[i]) for i in td.FACES[L["fi"]]]
     ax, ay = cam.proj(tuple(sum(v[j] for v in vv) / 4 for j in range(3)))
-    rim = lens_rim(spec, cy, yaw, (L["x"], L["y"]))
+    rim = lens_rim(spec, cy, yaw, (L["x"], L["y"]), z)
     if rim: ax, ay = rim                            # the lens covers the part: the leader starts at its ring
     _draw_tag(ctx, L, ax, ay, alpha, pop)
 
@@ -742,12 +812,12 @@ def hook_lens_layout(spec, ctx):
     return L
 
 
-def _lens_anchor(spec, cy, yaw):
+def _lens_anchor(spec, cy, yaw, z=1.0):
     """(anchor on the model, lens centre) for the current hook camera, or None."""
     L = hook_lens_layout(spec, None) if hasattr(spec, "_hook_lens_layout") else None
     if not L: return None
     from engine import three_d as td
-    cam = _tag_cam(spec, cy, yaw)
+    cam = _tag_cam(spec, cy, yaw, z)
     part = _model(spec)[0][L["pi"]]
     vv = [cam.view(part.v[i]) for i in td.FACES[L["fi"]]]
     ax, ay = cam.proj(tuple(sum(v[j] for v in vv) / 4 for j in range(3)))
@@ -756,22 +826,23 @@ def _lens_anchor(spec, cy, yaw):
     return (ax, ay), (cx, cyl)
 
 
-def lens_discs(spec, ctx, cy, yaws):
+def lens_discs(spec, ctx, cy, yaws, zs=None):
     """Lens circles (cx, cy, r) for the hook tag's placement (the tag keeps clear of the lens)."""
     if not hook_lens_layout(spec, ctx): return []
-    return [(*_lens_anchor(spec, cy, y)[1], LENS_R) for y in yaws]
+    zs = zs or [1.0] * len(yaws)
+    return [(*_lens_anchor(spec, cy, y, z)[1], LENS_R) for y, z in zip(yaws, zs)]
 
 
-def draw_hook_lens(ctx, spec, cy, yaw, alpha=1.0, appear=None, hot_mix=1.0, hot_fill=HOT_FILL, pop=0.0):
+def draw_hook_lens(ctx, spec, cy, yaw, alpha=1.0, appear=None, hot_mix=1.0, hot_fill=HOT_FILL, pop=0.0, z=1.0):
     """The hook lens: a round magnifier over the claim's small parts (see hook_lens_layout), drawn over the model
     and under the hook tag. pop (0..1) gives the ring a brief pulse with the punchline."""
     L = hook_lens_layout(spec, ctx)
     if not L or alpha <= 0.01: return
     from engine import three_d as td
     model, cfg = _model(spec)
-    (ax, ay), (lx, ly) = _lens_anchor(spec, cy, yaw)
+    (ax, ay), (lx, ly) = _lens_anchor(spec, cy, yaw, z)
     M, R = LENS_MAG, LENS_R
-    cam = td.Camera(cfg["target"], yaw, cfg.get("pitch", 18), cfg["dist"], cfg["scale"] * M,
+    cam = td.Camera(cfg["target"], yaw, cfg.get("pitch", 18), cfg["dist"], cfg["scale"] * z * M,
                     lx - M * (ax - 540), ly - M * (ay - cy))
     ctx.push_group()
     off = math.hypot(lx - ax, ly - ay)
@@ -801,10 +872,10 @@ def draw_hook_lens(ctx, spec, cy, yaw, alpha=1.0, appear=None, hot_mix=1.0, hot_
     ctx.pop_group_to_source(); ctx.paint_with_alpha(clamp(alpha))
 
 
-def lens_rim(spec, cy, yaw, toward):
+def lens_rim(spec, cy, yaw, toward, z=1.0):
     """Point on the lens ring facing `toward` (the hook tag's leader starts there when the lens is on), or None."""
     if not getattr(spec, "_hook_lens_layout", None): return None
-    (ax, ay), (lx, ly) = _lens_anchor(spec, cy, yaw)
+    (ax, ay), (lx, ly) = _lens_anchor(spec, cy, yaw, z)
     dx, dy = toward[0] - lx, toward[1] - ly
     d = math.hypot(dx, dy) or 1
     return lx + dx / d * (LENS_R + 4), ly + dy / d * (LENS_R + 4)
@@ -1804,14 +1875,17 @@ def draw_frame(spec, tl, t):
                 (lambda part: 1.0 if part.order == 0 else clamp((tb - span * part.order / n) / 0.45))
             yaw = cfg["yaw"] + 14 * (t / max(tl.hook, 1))
             hl = hook_hot(spec)
+            hook_push_max(spec, ctx)                   # how far the push-in can go (worked out once) ...
+            if hl: hook_tag_layout(spec, ctx)          # ... and it gives way to the tag if there's no room for both
+            z = hook_zoom(spec, tl, t)                 # slow push-in over the hook (HOOK_PUSH)
             _draw3d(ctx, spec, cfg.get("cy_hook", 1010), yaw, alpha=a, appear=appear, highlight=hl,
-                    hot_fill=hook_pop(spec, t) if hl else 0.0)
+                    hot_fill=hook_pop(spec, t) if hl else 0.0, scale_mul=z)
             if hl:                                     # a magnifier over small callout parts (bolts, gaps)
                 draw_hook_lens(ctx, spec, cfg.get("cy_hook", 1010), yaw, alpha=a, appear=appear,
-                               hot_fill=hook_pop(spec, t), pop=(hook_pop(spec, t) - HOT_FILL) / HOT_POP)
+                               hot_fill=hook_pop(spec, t), pop=(hook_pop(spec, t) - HOT_FILL) / HOT_POP, z=z)
             if hl:                                     # the claim's tag on the model (META["hook_tag"])
                 draw_hook_tag(ctx, spec, cfg.get("cy_hook", 1010), yaw, alpha=a, appear=appear,
-                              pop=(hook_pop(spec, t) - HOT_FILL) / HOT_POP)
+                              pop=(hook_pop(spec, t) - HOT_FILL) / HOT_POP, z=z)
         ctx.restore()
 
     # section label + the video's own drawing
@@ -1921,10 +1995,15 @@ def draw_frame(spec, tl, t):
         cy, yaw = end_motion(spec, tl, t)
         hl = hook_hot(spec)                              # the hook's callout fades back in for the loop to frame 0
         hm = clamp((t - tl.end0 - 0.6) / max(tl.duration - tl.end0 - 0.9, 0.5)) if hl else 0.0
-        _draw3d(ctx, spec, cy, yaw, highlight=hl, hot_mix=hm, hot_fill=HOT_FILL if hl else 0.0)  # same model, spot, angle
+        if hl: hook_tag_layout(spec, ctx)
+        hook_push_max(spec, ctx)
+        z0 = hook_zoom_range(spec)[0]                    # ... and frame 0's scale (the hook push-in starts wider)
+        ze = 1 + (z0 - 1) * ease(clamp((t - tl.end0) / max(tl.duration - tl.end0 - 0.15, 0.5)))
+        _draw3d(ctx, spec, cy, yaw, highlight=hl, hot_mix=hm, hot_fill=HOT_FILL if hl else 0.0,
+                scale_mul=ze)                            # same model, spot, angle
         if hl:                                           # the hook lens + tag fade back in for the loop to frame 0
-            draw_hook_lens(ctx, spec, cy, yaw, alpha=clamp((t - tl.duration + 1.4) / 0.6), hot_mix=hm)
-            draw_hook_tag(ctx, spec, cy, yaw, alpha=clamp((t - tl.duration + 1.4) / 0.6))
+            draw_hook_lens(ctx, spec, cy, yaw, alpha=clamp((t - tl.duration + 1.4) / 0.6), hot_mix=hm, z=ze)
+            draw_hook_tag(ctx, spec, cy, yaw, alpha=clamp((t - tl.duration + 1.4) / 0.6), z=ze)
         kt = clamp((t - tl.end0 - 0.2) / 0.4)
         text(ctx, "FOLLOW FOR MORE", W / 2, END_TEXT_Y + (1 - ease(kt)) * 24, 64, WHITE, alpha=kt, bold=True, anchor="c")
         k2 = clamp((t - tl.end0 - 0.6) / 0.4)

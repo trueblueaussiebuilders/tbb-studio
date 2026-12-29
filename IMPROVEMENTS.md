@@ -372,7 +372,60 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   on slot at 7:30pm. 050 lift installation gives the commercial slot an everyday-use topic with a claim about the
   thing on screen ("this lift is balanced by a steel stack").
 
+- 2026-12-29: still likes only (insights permission not enabled; the 12-29 insights run hadn't started by ~01:50
+  UTC, so the latest fetch is 12-28 01:03 UTC and 048 cut and fill has no numbers yet). No new pattern to call: 046
+  CFA piles (sequence claim) still leads the recent posts on likes (7), 042-044 (0, 1, 1) still trail. The post runs
+  and the relay are healthy (048 posted on slot at 7:30pm on 12-28; every post run since 12-24 succeeded) and the
+  post build takes ~2 min on the runner, so render time is no longer a risk (Backlog #3 closed). 051 gutters and
+  downpipes gives the residential slot an everyday home topic with a claim that contradicts what people assume ("this
+  gutter is built to overflow").
+
 ## Changelog
+
+### 2026-12-29: Hook push-in: the hook's 3D model pushes in slowly while it turns, so the first 3s move (engine `hook_zoom()`, `hook_push_max()`, `HOOK_PUSH`)
+- **What:** over the hook, the 3D model's camera now pushes in 10% in all (eased out, so it is already moving on
+  frame 0), on top of the 14-degree turn. The hook lens and the hook tag's leader track the move. The engine works out
+  per video how much of the move can go past the spec's framing (`hook_push_max()`: the pushed-in model at the hook's
+  last angle must stay inside x 60-1000, above y 1530 and under the hook text, and the tag must still find clear space
+  over the whole move); the rest is taken by starting a touch wider on frame 0 (049: 0.96 -> 1.04, 050: 0.95 -> 1.03,
+  051: 0.92 -> 1.00). The end card eases back to frame 0's scale as it returns to the hook angle, so the loop into
+  frame 0 stays seamless. `META["hook_push"] = 0.05` per video, `0` turns it off; `HOOK_PUSH = 0` engine-wide. No spec
+  changes.
+- **Why:** Backlog #56 (overlaps #45). Reviewing 049, 050 and 051 as a phone viewer: the hook is the riskiest 3s of a
+  Reel and its model only turned 14 degrees, so frame 0 and frame 2.7s looked nearly identical (the text is fixed by
+  design). Area rotation: visuals and motion (camera move on the 3D model); the last six runs were hook (print-in),
+  audio, visuals x2, captions/tooling, audio. Backlog #3 (faster 3D render) was the top actionable item but is
+  obsolete: the 12-28 post build took 2m13s.
+- **Checked:** before/after frames of 049 and 051 at 0s and 2.7s: before, the model barely changes; after, it visibly
+  grows into the frame with the tag still clear of it (049's tag moved 20px lower as the layout now accounts for the
+  push). 031 (hook lens) at 0s and 3s: the lens and its tag follow the move. Loop: 051's last frame (53.45s) matches
+  frame 0's model scale, position and tag. `tools/check.py --queue` on the real voice timings: 0 errors on 049, 050,
+  051 (the same one-frame "3D small" x-ray/replay warnings as before). 001 (old spec, no tag) builds. Full local
+  build of 049 (tonight) with the production voice (Kokoro am_puck): 57.63s video / 57.54s audio, peak -1.8 dBFS,
+  identical to the build before the change; frames pulled from the mp4 at 0s, 1.7s and 3.4s show the push-in.
+- **First video:** 049-jump-form-core (tonight), then every video.
+- **Files:** engine/blueprint.py, README.md.
+
+### 2026-12-29 (content): 051 gutters and downpipes
+- **What:** a new video for the residential slot (Thu 31 Dec). Section through a brick veneer eave: truss tails cut to
+  a line and the fascia fixed across them, cradle brackets on the fascia (with an "along the fascia" inset showing the
+  string line and the fall to the downpipe), the gutter dropping in with its front set lower than the back (dashed
+  height lines), sarking dressed into the gutter, battens and roof sheets finishing over it, trimmers and the eave
+  lining, the outlet, offset bends and downpipe down the wall with brackets, the sweep bend into the stormwater pipe
+  "to street or tank", then an overflow test: rain on the roof, the gutter fills and spills over the front to the
+  ground, with a crossed-out arrow "not into the eave". In the result water runs roof to gutter to downpipe to drain
+  ("SPILLS OUT, NOT IN."). The 3D model is a length of eave on a brick wall: trusses, fascia, brackets, gutter (front
+  set low), ribbed roof sheets, eave lining, downpipe with offset bends and the stormwater pipe in an open trench.
+  X-rays after step 4 ("GUTTER", roof sheets over it) and step 6 ("DOWNPIPE").
+- **Why:** an everyday home topic (the breakout pattern) with a claim that contradicts what people assume, about the
+  thing on screen ("this gutter is built to overflow").
+- **Checked:** `tools/check.py` on the real voice timings (53.5s): 0 errors, 0 warnings (fixed on the way: a leader
+  across the FASCIA label, bracket straps through the inset's text, crossing leaders in step 5, the hook model 9px
+  into the Reels UI). Camera on three contact sheets: the first models (yaw -55) showed the trusses from below with no
+  roof and a tiny gutter; yaw 42, pitch 14, a shorter roof and a thinner ground plate show the orange gutter along the
+  front with the downpipe on the wall. Frames at every step, both x-rays, the result, the exploded view, the end card
+  and the cover reviewed; step 6's body shortened to stay on two lines.
+- **Files:** videos/051-gutters-downpipes/spec.py, queue.txt.
 
 ### 2026-12-28: Blueprint print-in at the first cut: the hook hands over to a full blueprint, not a near-empty frame (engine `ghost_intro()`, `GHOST_INTRO`)
 - **What:** as step 1 starts, a scan line (the same one the 2D/3D handovers use) runs down the drawing band over
@@ -1765,9 +1818,9 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
    failed post run (a failure stops the chain until the next scheduled run restarts it). If the chain breaks often,
    add a retry: after a failed build, one more relay attempt at 6:15pm (needs a retry counter so it can't loop).
    Impact: keeps every post at 7:30pm.
-3. **Faster 3D rendering in the post build:** 015's render took ~9 min on the runner (2 cores); cache the static
-   parts' layer between frames or render the 3D at a lower supersample when it's moving fast. Impact: reliability
-   (posts land closer to 7:30pm, more headroom).
+3. **Hook push-in, phase 2 (phase 1 shipped 2026-12-29):** once watch time exists, check whether the 3s retention
+   point moved; if it did, try a small camera lift (pitch -3 -> +1 degrees) with the push for parallax, or a bigger
+   move on models that sit well inside their band. Impact: low-medium; needs insights.
 4. **Hook lens, phase 2:** put the lens on the cover too (031's cover shows the same unreadable bolts), and use the
     same lens in the exploded-view callback when the callout parts are small. Impact: low-medium (grid and payoff
     clarity for detail-sized claims; only 031 so far).
@@ -1861,8 +1914,8 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 42. **Shared `drops()` helper:** 041 animates water drops running along a path (over a head flashing, out over a sill
     flashing). Move it into the engine for every waterproofing, drainage, gutter or stormwater topic. Impact: low.
 
-45. **Hook bump, phase 2:** if watch time shows viewers leave in the first second, try a camera nudge on the 3D model
-    with the punchline pop (a 3-4% push-in), so the first beat moves the picture as well as the text. Impact: low-medium.
+45. **Hook bump, phase 2:** the hook push-in (2026-12-29) now moves the model through the hook; if watch time shows
+    viewers leave in the first second, add a 2% kick to it on the punchline's thump. Impact: low.
 46. **Tiles in the 3D model, lapped:** 045's tiles are flat slabs in a grid; a slight per-row overlap and a darker
     tail edge would make the lapping read on the model, not only in the 2D section. Impact: low.
 47. **Sound per step type, phase 2 (label ticks shipped 2026-12-27):** let specs cue their own placing moments
@@ -1887,11 +1940,14 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 55. **Print-in, phase 2 (print-in shipped 2026-12-28):** a soft rising "scan" sound under the first-cut print-in (the
     result's wipe already has one), and judge on watch time whether the 3s retention point moves once views exist.
     Impact: low-medium.
-56. **Hook camera move:** the hook's 3D model only turns 14 degrees over ~3.6s, so frames 0-3s look almost the same
-    (049 review). A slow push-in (scale 1.0 -> 1.06) with the turn, or a small lift of the camera, would make the
-    first seconds move without touching the claim. Overlaps #45. Impact: low-medium.
+57. **Water helpers:** 051 draws rain, water running along a path (moving dashes) and a filling gutter by hand, and
+    041 has its own drops; one `rain()` / `flow()` / `fill_level()` set in the engine would serve every drainage,
+    waterproofing, roofing and stormwater topic. Impact: low (faster, consistent specs).
 
 ## Tried and dropped
+
+- 2026-12-29: **Faster 3D rendering in the post build** (was Backlog #3). Not needed: the 12-28 post build took 2m13s
+  on the runner (the ~9 min was 015 on an older engine), and the post run holds for ~2h before the 7:30pm slot anyway.
 
 - 2026-11-30: **Auto-frame the 3D model in the hook** (was Backlog #19). Measured before building: the finished
   models' screen boxes over the hook's turn already span 660-940px wide (the ground plate fills the width); fitting

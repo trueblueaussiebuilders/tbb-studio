@@ -114,6 +114,12 @@ Frame 0 shows the whole claim: every hook line is on screen from the first frame
 sound-off viewer used to see only the first line), and the orange punchline pops with a bright flash on the hook's
 thump instead of typing in. `META["hook_full"] = False` restores the old line-by-line reveal (`HOOK_FULL = False` in
 engine/blueprint.py engine-wide).
+Hook push-in: the hook's 3D model also pushes in slowly while it turns (10% in all, eased out so it moves from frame 0),
+with the lens and the hook tag tracking it. As much of the move as fits goes past the spec's framing (the engine
+caps it so the pushed-in model stays inside x 60-1000, above the Reels UI and under the hook text, and the tag still
+finds clear space); the rest starts a touch wider on frame 0. The end card eases back to frame 0's scale, so the loop
+stays seamless. Automatic; `META["hook_push"] = 0.05` sets the move per video, `0` turns it off (`HOOK_PUSH = 0` in
+engine/blueprint.py engine-wide).
 Keep `NARRATION["hook"]` to one or two short sentences (about 12 words, no "Here's how": `hook_sub` says it on screen)
 so the hook scene stays under 4.5s. Check the layout automatically before committing:
 ```
