@@ -382,6 +382,24 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-12-30 (content): 052 footbridge lift
+- **What:** a new video for the infrastructure slot (Fri 1 Jan). Elevation across a divided road: bored piles and pile
+  caps each side, twin piers with headstocks and bearings, the steel truss bolted together on temporary stands beside
+  the road (seen end on, with a "PLAN" inset showing it lying along the verge, the final position dashed over the road
+  and the swing into place), a "SECTION A" detail zooming out of the end-on truss for the deck, screens and roof, the
+  road closed (barriers, "ROAD CLOSED" stamp) and a mobile crane on steel mats, the lift (the truss rises, then slews:
+  drawn as a true orthographic swing, end on to full span), landing on the bearings with a clearance dimension, then
+  stair towers and lighting. Result: "BUILT BESIDE, LIFTED IN." The 3D model is the finished footbridge over a divided
+  road: pile caps, twin-column piers, bearings, Pratt truss with floor beams, deck, mesh screens, roof, stair towers.
+  X-rays after step 2 ("PIERS") and step 7 ("LIFTED IN").
+- **Why:** the sequence claim is the only infrastructure hook form that has matched the home posts (046 CFA piles:
+  "the cage went in after the concrete"), and Backlog #7 asks for things people walk on daily (a footbridge).
+- **Checked:** `tools/check.py` on the real voice timings (53.7s): 0 errors, 0 warnings (fixed on the way: a dimension
+  line through the "ROAD CLOSED" stamp, the auto focus clipping the end-on truss in steps 3-4, set by hand to the full
+  drawing, a leader that crossed the crane). Frames at every step, both x-rays, the result, the end card and the cover
+  reviewed; the model scale raised 2.0 -> 2.3 so the bridge fills more of the hook.
+- **Files:** videos/052-footbridge-lift/spec.py, queue.txt.
+
 ### 2026-12-29: Hook push-in: the hook's 3D model pushes in slowly while it turns, so the first 3s move (engine `hook_zoom()`, `hook_push_max()`, `HOOK_PUSH`)
 - **What:** over the hook, the 3D model's camera now pushes in 10% in all (eased out, so it is already moving on
   frame 0), on top of the 14-degree turn. The hook lens and the hook tag's leader track the move. The engine works out
