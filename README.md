@@ -81,6 +81,12 @@ not only the whoosh at each cut. Automatic for every spec, old ones included: th
 `draw_section` on a scratch surface with `label` / `leader` swapped for a recorder to find the times. No tick in the
 hook, during x-ray interludes or the result's 3D shot, within 0.45s of a step's cut, or closer than 0.5s to the last
 one. `META["label_sfx"] = False` turns them off for one video (`LABEL_TICK = False` in engine/audio.py engine-wide).
+Placing sounds: a rubber stamp (`stamp()`, e.g. "ROAD CLOSED", "PASS") gets a soft thud as it lands, found the same
+way as the label ticks (automatic, old specs included; `META["stamp_sfx"] = False` per video, `STAMP_THUD = False`
+engine-wide). A spec can cue its own placing moments with a module-level list,
+`SFX_CUES = [(4, 1.15, "clack"), (7, 1.2, "thud")]` (step, seconds after the step starts, sound: "clack" for a part
+placed, "thud" for something heavy landing, "tick" for light), or `(lambda tl: tl.res0 + 0.4, "tick")`. Cues inside an
+x-ray interlude are dropped, and a label tick within 0.2s of a stamp or cue is skipped so the two never flam.
 Each category has its own bed (tempo, chord loop and arpeggio, all in C major so the effects fit; `STYLES` in
 engine/audio.py); borrow another category's with `META["music_style"] = "reno"`, or set `MUSIC_VARIETY = False` to
 give every video the original (civil) bed.

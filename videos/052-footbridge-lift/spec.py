@@ -37,6 +37,10 @@ META = {
     "result": "Built beside the road and lifted in overnight, so the road only closes for the lift.",
 }
 
+# sound cues (engine audio.spec_cues): the truss settling on its stands (step 3), landing on the bearings (step 7);
+# the "ROAD CLOSED" stamp gets its thud from the engine
+SFX_CUES = [(3, 1.3, "clack"), (7, 1.2, "thud")]
+
 NARRATION = {
     "hook": "This footbridge was built beside the road, then lifted in overnight.",
     "steps": [

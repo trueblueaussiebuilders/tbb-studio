@@ -380,7 +380,43 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   downpipes gives the residential slot an everyday home topic with a claim that contradicts what people assume ("this
   gutter is built to overflow").
 
+- 2026-12-30: still likes only (insights permission not enabled; the 12-29 run at 03:41 UTC is the latest fetch, the
+  12-30 run hadn't started at ~01:00 UTC). 048 cut and fill 1 like at 19.2 h; with 042 stormwater pit (0) that's two
+  civil posts in a row among the lowest first fetches on the channel, even with a claim about the thing on screen,
+  while the home posts (045 5, 047 4) and the one sequence claim on infrastructure (046 7 at 67 h)
+  lead the recent run. Pattern across 048, 042 and 018: give the civil slot home-buyer angles with a sequence claim,
+  not more street fixtures. Every post run since 12-24 succeeded (049 posted on slot on 12-29). 052 footbridge lift
+  gives the infrastructure slot the 046 form again: a sequence claim ("this bridge was built beside the road") on a
+  thing people walk over.
+
 ## Changelog
+
+### 2026-12-30: Placing sounds: stamps thud as they land, and specs can cue their own clacks and thuds (engine `audio.stamp_thuds()`, `audio.spec_cues()`, `SFX_CUES`, `STAMP_THUD`)
+- **What:** every rubber stamp in a 2D drawing (`stamp()`: 20 specs so far) now lands with a soft thud, found by
+  running the spec's own `draw_section` with `stamp` swapped for a recorder (like the label ticks), so it's automatic
+  for old and new specs. Specs can also list their own placing moments in a module-level `SFX_CUES`
+  (`(step, seconds after the step starts, "clack" | "thud" | "tick")`, or `(function of the timeline, sound)`); a new
+  `_clack` sound (a low, dry knock with a bright click, lower than the label tick) marks a part placed. Cues inside an
+  x-ray interlude are dropped, and a label tick within 0.2s of a stamp or cue is skipped so the two never flam.
+  The queued videos use it: 050's six steel blocks clack into the counterweight one by one (step 4), 051's gutter
+  clacks into its brackets (step 3), 052's truss clacks onto its stands (step 3), its "ROAD CLOSED" stamp thuds
+  (step 5) and the span thuds onto its bearings (step 7). `META["stamp_sfx"] = False` per video; `STAMP_THUD = False`
+  engine-wide; a spec without `SFX_CUES` sounds as before (apart from its stamps).
+- **Why:** Backlog #47. Reviewing 050 and 051 as a phone viewer: the drawing's biggest moments (blocks stacking, the
+  gutter dropping in, a stamp slamming down) were silent unless a label happened to type at the same time, so the
+  sound didn't land with what moves. Area rotation: audio; the last six runs were visuals (push-in), hook (print-in),
+  audio (label ticks, 12-27), visuals x2, captions/tooling.
+- **Checked:** the effects track before and after for 050 (step 4: one label tick before; after, six evenly spaced
+  clacks with the label tick kept clear) and 052 (step 5: the stamp's thud; step 7: the landing thud replaces the label
+  tick that fell 0.07s before it). Every old spec's effects still build (001, 040 with its stamp, 050-052); the effects
+  peak is unchanged (the hook thump stays the loudest event, so the effects level doesn't shift). `--frames` builds of
+  050, 051 and 052 and `tools/check.py --queue` on the real voice timings: 0 errors (050's three one-frame "3D small"
+  warnings as before). Full local builds with the production voice (Kokoro am_puck): 050 (tonight) 56.67s video /
+  56.62s audio, peak -1.8 dBFS, the same as the build before the change; 052 53.73s / 53.65s, peak -1.8 dBFS. The
+  pictures are unchanged (audio only).
+- **First video:** 050-lift-installation (tonight), then every video with a stamp or `SFX_CUES`.
+- **Files:** engine/audio.py, videos/050-lift-installation/spec.py, videos/051-gutters-downpipes/spec.py,
+  videos/052-footbridge-lift/spec.py, README.md.
 
 ### 2026-12-30 (content): 052 footbridge lift
 - **What:** a new video for the infrastructure slot (Fri 1 Jan). Elevation across a divided road: bored piles and pile
@@ -1936,10 +1972,9 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     viewers leave in the first second, add a 2% kick to it on the punchline's thump. Impact: low.
 46. **Tiles in the 3D model, lapped:** 045's tiles are flat slabs in a grid; a slight per-row overlap and a darker
     tail edge would make the lapping read on the model, not only in the 2D section. Impact: low.
-47. **Sound per step type, phase 2 (label ticks shipped 2026-12-27):** let specs cue their own placing moments
-    (049's "LIFT 4/5/6" counter, 048's "PASS" plate, tiles or panels landing) with a `SFX_CUES = [(t_fn, "clack")]`
-    list read by audio.sfx(), and give stamps (`stamp()`) a soft thud automatically the same way labels are found.
-    Impact: low-medium (049's step 7 has no label for 6s; the counter would fill it).
+47. **Placing sounds, phase 3 (phase 2 shipped 2026-12-30):** give dimension callouts (`dim_v()` / `dim_h()`) a soft
+    tick when the count lands, and let `detail_open()` boxes open with a quiet "zoom" so insets aren't silent. Judge on
+    watch time once views exist. Impact: low.
 48. **Check what Instagram did to the 7-8-tag captions:** a one-off read of `caption` for the last few media ids
     (maintenance.yml already has the token) would show whether the extra tags were dropped; if Instagram rewrote
     captions, `_find_published()` should compare captions with hashtags stripped. Impact: low (reliability).
@@ -1961,6 +1996,14 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 57. **Water helpers:** 051 draws rain, water running along a path (moving dashes) and a filling gutter by hand, and
     041 has its own drops; one `rain()` / `flow()` / `fill_level()` set in the engine would serve every drainage,
     waterproofing, roofing and stormwater topic. Impact: low (faster, consistent specs).
+
+58. **Civil slot: home-buyer angles with a sequence claim.** 042 stormwater pit (0) and 048 cut and fill (1) are
+    among the lowest first fetches; the next civil picks should be things a home owner pays for or lives with (a sewer connection, a sloping
+    driveway, a house site cut) told as "this went in before / after X". Impact: medium (lifts the weakest slot); judge on
+    views once insights work.
+59. **Orthographic swing helper:** 052 draws a truss slewing in plan as a true elevation (projected length L*sin,
+    width W*cos); a shared `swing()` in the engine would let any lifted element (precast panel, beam, stair) turn as it
+    goes in. Impact: low-medium (more motion in lift steps).
 
 ## Tried and dropped
 

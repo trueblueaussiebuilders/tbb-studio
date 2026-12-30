@@ -35,6 +35,9 @@ META = {
     "result": "Roof to gutter to downpipe to drain. Any overflow goes away from the house.",
 }
 
+# sound cues (engine audio.spec_cues): the gutter clipping into its brackets (step 3)
+SFX_CUES = [(3, 0.8, "clack")]
+
 NARRATION = {
     "hook": "This gutter is built to overflow, on purpose.",
     "steps": [

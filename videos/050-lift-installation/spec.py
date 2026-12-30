@@ -34,6 +34,9 @@ META = {
     "result": "The counterweight balances the car, so the motor only lifts the difference.",
 }
 
+# sound cues (engine audio.spec_cues): a clack as each steel block drops into the counterweight frame (step 4)
+SFX_CUES = [(4, 1.15 + 0.32 * b, "clack") for b in range(6)]
+
 NARRATION = {
     "hook": "This lift is balanced by a stack of steel weights, hidden in the shaft.",
     "steps": [

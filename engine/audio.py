@@ -260,6 +260,87 @@ def label_ticks(tl, spec):
     return out
 
 
+STAMP_THUD = True        # a soft thud as a rubber stamp (blueprint.stamp: "ROAD CLOSED", "PASS") lands on the drawing
+STAMP_LEVEL = 0.5        # under the hook's punchline thump (0.9); META["stamp_sfx"] = False turns it off per video
+CUE_LEVEL = {"clack": 0.5, "thud": 0.5, "tick": 0.45}
+CUE_CLEAR = 0.2          # s: a label tick this close to a stamp or spec cue is dropped, so the two never flam
+
+
+def _clack(sr):
+    """Short hard knock for a steel or concrete part placed in the drawing (a block dropping into a frame, a gutter
+    clipping into its brackets): a low inharmonic body that dies in ~60 ms, plus a bright click. Lower and drier than
+    the label tick, so a placing moment doesn't sound like another label."""
+    n = int(0.14 * sr); t = np.arange(n, dtype=np.float32) / sr
+    body = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t / d)
+               for f, a, d in ((196, 1.0, 0.03), (523, 0.5, 0.018), (1187, 0.3, 0.01)))
+    click = _noise(n, 41) * np.exp(-t / 0.003) * 0.45
+    return ((body + click) * _env(n, sr, 0.0008, 0.02)).astype(np.float32)
+
+
+def _cue_sound(sr, kind):
+    if kind == "thud": return _thump(sr)
+    if kind == "tick": return _tick(sr, 84)
+    return _clack(sr)
+
+
+def stamp_thuds(tl, spec):
+    """Times at which each rubber stamp lands in the 2D drawing.
+
+    blueprint.stamp() draws the stamp 1.4x size and shrinks it to 1.0x as p goes 0 -> 1, so it "lands" when p first
+    reaches ~1. Like label_ticks(), the spec's draw_section is run on a scratch surface with its `stamp` swapped for a
+    recorder, so the times follow each spec's own animation. A stamp counts once (by its text), and none while the 2D
+    drawing is hidden (x-ray interludes). Never raises: on any error, no thuds."""
+    from engine import blueprint as bp
+    if not STAMP_THUD or spec.META.get("stamp_sfx", True) is False or not hasattr(spec, "draw_section"): return []
+    if not hasattr(spec, "stamp"): return []
+    import cairo
+    seen, events, now = set(), [], [0.0]
+
+    def rec(ctx, label, x, y, p, col, fade=0.0, angle=-0.12):
+        if p >= 0.97 and fade < 0.5 and label not in seen:
+            seen.add(label); events.append(now[0])
+
+    orig = spec.stamp
+    try:
+        spec.stamp = rec
+        ctx = cairo.Context(cairo.ImageSurface(cairo.FORMAT_A8, 4, 4))
+        f0, f1 = int(tl.step_start(1) * LABEL_FPS), int(tl.end0 * LABEL_FPS)
+        for f in range(f0, f1):
+            now[0] = f / LABEL_FPS
+            ctx.save(); spec.draw_section(ctx, now[0], tl); ctx.restore()
+    except Exception as e:
+        print(f"stamp thuds skipped ({e.__class__.__name__}: {e})"); return []
+    finally:
+        spec.stamp = orig
+    hidden = [(w[0], w[1]) for w in bp.xray_windows(spec, tl)] if hasattr(spec, "model3d") else []
+    return [te for te in sorted(events) if not any(a - 0.1 <= te <= b + 0.1 for a, b in hidden)]
+
+
+def spec_cues(tl, spec):
+    """(time, kind) for the spec's own placing moments, from a module-level SFX_CUES list in its spec.py:
+
+        SFX_CUES = [(4, 1.15, "clack"), (7, 1.2, "thud")]       # (step, seconds after the step starts, sound)
+        SFX_CUES = [(lambda tl: tl.res0 + 0.4, "tick")]          # or (function of the timeline, sound)
+
+    Sounds: "clack" (a part placed: block, bracket, panel), "thud" (something heavy landing), "tick" (light). Cues
+    outside the video, inside an x-ray interlude, or for a step the video doesn't have are dropped. Never raises."""
+    from engine import blueprint as bp
+    out = []
+    try:
+        cues = list(getattr(spec, "SFX_CUES", []) or [])
+        hidden = [(w[0], w[1]) for w in bp.xray_windows(spec, tl)] if hasattr(spec, "model3d") else []
+        for c in cues:
+            if callable(c[0]): tk, kind = float(c[0](tl)), c[1]
+            else:
+                if not 1 <= int(c[0]) <= tl.n: continue
+                tk, kind = tl.step_start(int(c[0])) + float(c[1]), c[2]
+            if not 0 <= tk < tl.duration or any(a - 0.05 <= tk <= b + 0.05 for a, b in hidden): continue
+            out.append((tk, kind if kind in CUE_LEVEL else "clack"))
+    except Exception as e:
+        print(f"sfx cues skipped ({e.__class__.__name__}: {e})"); return []
+    return sorted(out)
+
+
 def _rms(x):
     return float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) if len(x) else 0.0
 
@@ -307,8 +388,15 @@ def sfx(n, sr, tim, spec):
     tl = bp.Timeline(tim)
     for i in range(1, tl.n + 1):                                                       # new step
         _add(out, int((tl.step_start(i) - 0.3) * sr), _whoosh(sr, seed=i) * 0.55)     # peaks on the cut
+    stamps, cues = stamp_thuds(tl, spec), spec_cues(tl, spec)
+    placed = stamps + [c[0] for c in cues]
     for tk, m in label_ticks(tl, spec):                                                # labels landing in the drawing
+        if any(abs(tk - c) < CUE_CLEAR for c in placed): continue                      # (a placing sound wins)
         _add(out, int(tk * sr), _tick(sr, m) * LABEL_LEVEL)
+    for tk in stamps:                                                                  # stamps landing
+        _add(out, int(tk * sr), _thump(sr) * STAMP_LEVEL)
+    for tk, kind in cues:                                                              # the spec's placing moments
+        _add(out, int(tk * sr), _cue_sound(sr, kind) * CUE_LEVEL[kind])
     _add(out, int((tl.res0 - 0.4) * sr), _whoosh(sr, 0.6, seed=99) * 0.65)          # the result
     if hasattr(spec, "model3d"):
         for w in bp.xray_windows(spec, tl):                                            # each x-ray interlude
