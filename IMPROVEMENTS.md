@@ -391,6 +391,29 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2026-12-31 (content): 053 extension tie-in
+- **What:** a new video for the reno slot (Sat 2 Jan). Section through the old back wall of a brick veneer house on
+  stumps: new strip footing and stump pads dug beside the house, stumps, bearers and joists set level with the old floor
+  (dashed level line), the new wall frame with the window framed in and the old back wall left in place (dashed orange
+  "OLD WALL STAYS"), the old eave and gutter cut back and the new low-pitch roof flashed in under the old tiles, brick
+  veneer and windows with a "LOCKED UP" stamp, props each side of the old wall, then a new beam and steel lintel go in
+  (DETAIL A grows out of the opening head) and the wall below drops out, the floor is patched through and the room
+  lined. Result: "WALL OUT LAST." with a dashed orange outline where the wall was. The 3D model is a cutaway slice of
+  the old room and the extension (floors on stumps, far walls, roofs, the opening under the orange beam and lintel);
+  hook tag "WALL WAS HERE", one x-ray after step 7 ("NEW BEAM"). Placing sounds: the frame stands (clack), the beam goes
+  in (clack), the wall drops (thud), the stamp thuds.
+- **Why:** reno slot had nothing queued for 2 Jan. A sequence claim that contradicts what people assume ("the old wall
+  came out last") on an everyday home topic, the form that's led on likes (046, 017, 029), and Backlog #32 (extension
+  tie-in). Only one x-ray: the engine can't remove parts from a model, so an earlier 3D beat would show the opening
+  before the wall comes out.
+- **Checked:** `tools/check.py` on the real voice timings (52.2s): 0 errors, one "3D covers x4" lens-badge warning on
+  the hook (as on other lens videos). Fixed on the way: the drawing ran to the right edge and clipped when the camera
+  pushed in (extension narrowed), the camera showed an empty band under the ground on low steps (ground and old house
+  now run past the clip), "EXISTING HOUSE" clipped on step 5 (fades earlier, step 5 framed by hand), step 8 framed by
+  hand. 3D camera picked from a contact sheet (yaw 28, pitch 18 shows the cut face and both rooms). Full local build
+  with the production voice: 52.27s video / 52.20s audio, peak -1.8 dBFS.
+- **Files:** videos/053-extension-tie-in/spec.py, queue.txt.
+
 ### 2026-12-30: Placing sounds: stamps thud as they land, and specs can cue their own clacks and thuds (engine `audio.stamp_thuds()`, `audio.spec_cues()`, `SFX_CUES`, `STAMP_THUD`)
 - **What:** every rubber stamp in a 2D drawing (`stamp()`: 20 specs so far) now lands with a soft thud, found by
   running the spec's own `draw_section` with `stamp` swapped for a recorder (like the label ticks), so it's automatic
