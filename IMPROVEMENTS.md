@@ -389,7 +389,40 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   gives the infrastructure slot the 046 form again: a sequence claim ("this bridge was built beside the road") on a
   thing people walk over.
 
+- 2026-12-31: still likes only (insights permission not enabled; the 12-31 run hadn't started at ~01:00 UTC, so the
+  latest fetch is 12-30 01:51 UTC). 049 jump form core 2 likes at 17.3 h, in line with the other niche structural
+  post 043 (1) and under the home posts at first fetch (045 5, 047 4); 046 CFA piles has reached 8 at 89 h, still the
+  best of the recent run and the best infrastructure post since the channel's early days. No new pattern: home and
+  reno topics and sequence claims lead, civil "street" topics and niche structural trail. Every post run since 12-24
+  succeeded (050 posted on slot on 12-30). 053 extension tie-in gives the reno slot a sequence claim on a home topic
+  ("the old wall came out last") and is the first video to show its "before" in 3D (today's change).
+
 ## Changelog
+
+### 2026-12-31: Removed parts in 3D models: the "built so far" x-ray and the replay can show what comes out during the build (engine `three_d.removed()`, `model_at()`, `xray_hl()`, `replay_parts()`, `REMOVED_PARTS`)
+- **What:** a model part can be marked as taken out when a later build order goes in: `removed(box(...), 7)`. It shows
+  in every x-ray whose `upto` is below 7 (solid, as it stood), the result's build replay lifts it out (rises and
+  fades) as order 7 lands, and it's left out of every view of the finished model (hook, lens, hook tag, cover, end
+  card, exploded view and its callback), so those are unchanged. An x-ray's `hot` list takes `"removed"` to light up the
+  parts that are coming out. `_model()` now returns the finished model; `_model_full()` has every part; `model_at(spec,
+  upto)` is the stage an x-ray shows (one cached list per stage, so the x-ray tag's part index stays valid).
+  053 uses it: a second x-ray at lock-up shows the old back wall still standing in orange ("OLD WALL STAYS"), the
+  step 7 x-ray shows it gone with the new beam lit, and the replay shows the wall standing until the beam lands.
+- **Why:** found while writing 053. The engine could only add parts, so a reno video could never show its "before" in
+  3D: 053's sequence claim ("the old wall came out last") was only in the 2D drawing, and an x-ray before step 7 would
+  have shown the opening already cut, contradicting the claim. Reno is the channel's strongest home slot (017, 029 and
+  the recent home posts lead on likes), and most reno topics remove something (old wall, stumps, tiles, a window, a
+  kitchen). Area rotation: visuals and motion (3D); the last runs were audio (placing sounds, 12-30), visuals (hook
+  push-in, 12-29), hook (print-in, 12-28).
+- **Checked:** older specs are untouched: 39 frames of 047 (two x-rays), 051 and 052 rendered on the previous commit
+  and on this one, including both x-ray windows and the result replay, are pixel-identical. `tools/check.py --queue`:
+  0 errors on 051, 052, 053 (053's one-frame "3D covers x4" lens warning as before). 053 before/after: before, steps
+  1-7 had no 3D beat and the 3D model never showed the wall; after, the lock-up x-ray shows the wall standing (orange,
+  tagged) and the step 7 x-ray and the replay show it come out; the hook, cover and end card are unchanged. Full local
+  builds with the production voice (Kokoro am_puck): 051 (tonight) 53.50s video / 53.50s audio, peak -1.8 dBFS;
+  053 52.27s / 52.20s, peak -1.8 dBFS. No changes to publish/ or the workflows.
+- **First video:** 053-extension-tie-in (Sat 2 Jan); any new model with `removed()` parts.
+- **Files:** engine/three_d.py, engine/blueprint.py, videos/053-extension-tie-in/spec.py, README.md.
 
 ### 2026-12-31 (content): 053 extension tie-in
 - **What:** a new video for the reno slot (Sat 2 Jan). Section through the old back wall of a brick veneer house on
@@ -400,12 +433,12 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   (DETAIL A grows out of the opening head) and the wall below drops out, the floor is patched through and the room
   lined. Result: "WALL OUT LAST." with a dashed orange outline where the wall was. The 3D model is a cutaway slice of
   the old room and the extension (floors on stumps, far walls, roofs, the opening under the orange beam and lintel);
-  hook tag "WALL WAS HERE", one x-ray after step 7 ("NEW BEAM"). Placing sounds: the frame stands (clack), the beam goes
-  in (clack), the wall drops (thud), the stamp thuds.
+  hook tag "WALL WAS HERE". X-rays after step 5 (the old wall still standing, orange, "OLD WALL STAYS", using today's
+  `removed()` parts) and after step 7 ("NEW BEAM", the wall gone). Placing sounds: the frame stands (clack), the beam
+  goes in (clack), the wall drops (thud), the stamp thuds.
 - **Why:** reno slot had nothing queued for 2 Jan. A sequence claim that contradicts what people assume ("the old wall
   came out last") on an everyday home topic, the form that's led on likes (046, 017, 029), and Backlog #32 (extension
-  tie-in). Only one x-ray: the engine can't remove parts from a model, so an earlier 3D beat would show the opening
-  before the wall comes out.
+  tie-in).
 - **Checked:** `tools/check.py` on the real voice timings (52.2s): 0 errors, one "3D covers x4" lens-badge warning on
   the hook (as on other lens videos). Fixed on the way: the drawing ran to the right edge and clipped when the camera
   pushed in (extension narrowed), the camera showed an empty band under the ground on low steps (ground and old house
@@ -2027,6 +2060,15 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 59. **Orthographic swing helper:** 052 draws a truss slewing in plan as a true elevation (projected length L*sin,
     width W*cos); a shared `swing()` in the engine would let any lifted element (precast panel, beam, stair) turn as it
     goes in. Impact: low-medium (more motion in lift steps).
+
+60. **Removed parts, phase 2 (phase 1 shipped 2026-12-31):** give the replay's lift-out its own soft "pull" sound
+    (it's silent apart from the next order's tock), tint removed parts orange as they lift out so the eye catches it
+    in a 1s replay, and let the hook's part-built first frame (`hook_start` < 1) show removed parts until their order.
+    Impact: low-medium (reno payoffs read better).
+61. **Reno topics that remove something, now that 3D can show it:** re-roof tiles to steel (tiles lift off, battens
+    and sarking go on), re-stumping (old stumps out one by one), bathroom strip-out (old tiles and sheet out, membrane
+    in), window replacement. Use `removed()` plus a "before" x-ray with `"hot": ["removed"]`. Impact: medium (the reno
+    slot is the strongest home slot); judge 053 first once views exist.
 
 ## Tried and dropped
 

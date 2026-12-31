@@ -20,7 +20,8 @@ META = {
     "hook_start": 1.0,                 # frame 0: the finished extension, open to the old house
     "hook_hot": [7],                   # hook callout: the new beam and lintel where the wall was
     "hook_tag": "WALL WAS HERE",
-    "xray": [{"after_step": 7, "upto": 7, "hot": [7], "tag": "NEW BEAM"}],
+    "xray": [{"after_step": 5, "upto": 5, "hot": ["removed"], "tag": "OLD WALL STAYS", "secs": 2.2},
+             {"after_step": 7, "upto": 7, "hot": [7], "tag": "NEW BEAM"}],
     "steps": [
         ("FOOTINGS", "New footings are dug and poured beside the old house."),
         ("FLOOR FRAME", "Stumps, bearers and joists go in, level with the old floor."),
@@ -342,23 +343,23 @@ def draw_section(ctx, t, tl):
           a=gone(t, s5 + 0.2))
 
     # ---- 5 lock-up: brick veneer (window gap), window, the stamp
-    k5 = prog(t, s5 + 0.2, 1.2)
+    k5 = prog(t, s5 + 0.1, 1.0)
     cbr = c5 if t < s6 else WHITE
     if k5 > 0:
         ytop = FOOT[0] - (FOOT[0] - y_new(NB[1]) - 2) * k5
         bricks(ctx, NB[0], NB[1], max(ytop, WIN[1]), FOOT[0], cbr)
         if ytop < WIN[0]:
             bricks(ctx, NB[0], NB[1], ytop, WIN[0], cbr)
-    kwin = prog(t, s5 + 1.2, 0.5)
+    kwin = prog(t, s5 + 1.0, 0.5)
     if kwin > 0:
         box_(ctx, NF[1] + 1, WIN[0], NB[0] + 4, WIN[1], cbr, kwin, fill=0.4, w=2)                # window frame
         polyline(ctx, [((NF[1] + NB[0]) / 2 + 2, WIN[0] + 6), ((NF[1] + NB[0]) / 2 + 2, WIN[1] - 6)], 1,
                  mix(cbr, BLUE, 0.5), 2, alpha=kwin)
         polyline(ctx, [(NB[0], WIN[1] + 2), (NB[1] + 8, WIN[1] + 10)], 1, cbr, 3, alpha=kwin)    # sill
-    stamp(ctx, "LOCKED UP", 668, 890, prog(t, s5 + 2.4, 0.35) * gone(t, s6 + 0.3, 0.5), ORANGE, fade=0.0)
-    label(ctx, clamp((t - s5 - 1.0) / 0.7), c5, (891, 1040), (820, 1170), "BRICK VENEER", anchor="r",
+    stamp(ctx, "LOCKED UP", 668, 890, prog(t, s5 + 1.9, 0.35) * gone(t, s6 + 0.3, 0.5), ORANGE, fade=0.0)
+    label(ctx, clamp((t - s5 - 0.8) / 0.7), c5, (891, 1040), (820, 1170), "BRICK VENEER", anchor="r",
           a=gone(t, s6 + 0.2))
-    label(ctx, clamp((t - s5 - 1.6) / 0.7), c5, (877, 875), (820, 620), "WINDOWS", anchor="r",
+    label(ctx, clamp((t - s5 - 1.3) / 0.7), c5, (877, 875), (820, 620), "WINDOWS", anchor="r",
           a=gone(t, s6 + 0.2))
 
     # ---- 6 props each side of the old wall (out again in step 8)
@@ -413,8 +414,9 @@ def draw_section(ctx, t, tl):
 def model3d():
     """A slice through the back of an old brick veneer house on stumps (left) and the new extension (right), cut
     square at the front so the section reads: floors on stumps and bearers, the old wall's opening under the new beam
-    and steel lintel, the low-pitch roof flashed in under the old tiled roof."""
-    from engine.three_d import box, member
+    and steel lintel, the low-pitch roof flashed in under the old tiled roof. The old wall in the opening is marked
+    removed() at order 7: the lock-up x-ray shows it still standing, the replay lifts it out as the beam goes in."""
+    from engine.three_d import box, member, removed
     P = []
     Z0, Z1 = -2400, 2400                   # slice depth (the cut face is at Z1)
     ZO = -1300                             # the opening runs from here to the cut face
@@ -438,6 +440,9 @@ def model3d():
     P.append(box(40, 150, 120, 3150, Z0, ZO, 0, "brick"))                                # old brick veneer
     P.append(box(40, 150, 120, 600, ZO, Z1, 0, "brick"))                                 # below the floor
     P.append(box(40, 150, 2760, 3150, ZO, Z1, 0, "brick"))                               # over the opening
+    # the old wall where the opening goes: standing until the beam goes in (step 7), then cut out
+    P.append(removed(box(-90, 0, 600, 3200, ZO, Z1, 0, "timber"), 7))
+    P.append(removed(box(40, 150, 600, 2760, ZO, Z1, 0, "brick"), 7))
     P.append(box(-4600, 0, 3300, 3340, Z0, Z1, 0, "board"))                              # old ceiling
     P.append(box(-4600, 150, 120, 3150, Z0 - 150, Z0 - 40, 0, "brick"))                  # old side wall (far side)
     P.append(box(-4600, -90, 600, 3300, Z0, Z0 + 15, 0, "board"))

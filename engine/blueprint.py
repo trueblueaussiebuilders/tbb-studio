@@ -460,10 +460,51 @@ def background():
 # ---------------------------------------------------------------- full frame
 _MODEL_CACHE = {}
 def _model(spec):
+    """(parts, cfg) of the finished model: parts marked removed() (taken out during the build) are left out."""
     if not hasattr(spec, "model3d"): return None
     # cached on the spec module itself (an id(spec) key could be reused by a later spec in the same process)
-    if getattr(spec, "_model3d_cache", None) is None: spec._model3d_cache = spec.model3d()
+    if getattr(spec, "_model3d_cache", None) is None:
+        parts, cfg = spec.model3d()
+        spec._model3d_full = list(parts)
+        spec._model3d_cache = ([p for p in parts if getattr(p, "until", None) is None], cfg)
     return spec._model3d_cache
+
+
+REMOVED_PARTS = True     # engine-wide switch: False draws removed() parts nowhere (as if the spec hadn't made them)
+
+
+def _model_full(spec):
+    """Every part the spec made, the ones taken out during the build (three_d.removed()) included."""
+    m = _model(spec)
+    if not m: return None
+    return spec._model3d_full if REMOVED_PARTS else m[0]
+
+
+def has_removed(spec):
+    m = _model(spec)
+    return bool(m) and REMOVED_PARTS and len(_model_full(spec)) != len(m[0])
+
+
+def model_at(spec, upto):
+    """The parts standing at build stage `upto` (an x-ray's "built so far"): the finished model plus the removed()
+    parts that haven't come out yet (their `until` is above `upto`). Later orders are in it too (drawn as ghosts).
+    Same list object for the same stage, so part indices (tag layouts) stay valid."""
+    m = _model(spec)
+    if not m: return None
+    if not has_removed(spec): return m[0]
+    c = getattr(spec, "_model_at_cache", None)
+    if c is None or c[0] is not m: c = spec._model_at_cache = (m, {})
+    if upto not in c[1]:
+        c[1][upto] = [p for p in _model_full(spec) if getattr(p, "until", None) is None or p.until > upto]
+    return c[1][upto]
+
+
+def xray_hl(xc):
+    """highlight(part) for an x-ray: its `hot` build orders, and with "removed" in `hot`, the parts still standing
+    that come out later (e.g. "hot": ["removed"] lights up the old wall before it's cut out)."""
+    hot = set(xc.get("hot", []))
+    rem = "removed" in hot
+    return lambda p: not p.base and (p.order in hot or (rem and getattr(p, "until", None) is not None))
 
 
 def _draw3d(ctx, spec, cy, yaw, alpha=1.0, appear=None, pitch=None, scale_mul=1.0, highlight=None, ghost=None,
@@ -1454,9 +1495,8 @@ def xray_tag_layout(spec, tl, ctx, w=None):
     if tag:
         import numpy as np
         xc = _xc(spec, w)
-        hot = set(xc.get("hot", []))
-        hl = lambda p: not p.base and p.order in hot
-        parts = _model(spec)[0]
+        hl = xray_hl(xc)
+        parts = model_at(spec, xc["upto"])
         solid = [p for p in parts if not p.base and p.order <= xc["upto"]]
         ts = list(np.linspace(w[0] + XRAY_TAG_IN, w[1] - 0.3, 5))
         tm = ts[len(ts) // 2]
@@ -1502,7 +1542,7 @@ def draw_xray_tag(ctx, spec, tl, t, xw, alpha=1.0):
     if not L: return
     from engine import three_d as td
     cam = _xray_cam(spec, xw, t)
-    part = _model(spec)[0][L["pi"]]
+    part = model_at(spec, _xc(spec, xw)["upto"])[L["pi"]]
     vv = [cam.view(part.v[i]) for i in td.FACES[L["fi"]]]
     ax, ay = cam.proj(tuple(sum(v[j] for v in vv) / 4 for j in range(3)))
     _draw_tag(ctx, L, ax, ay, a, pop=math.sin(math.pi * clamp((t - xw[0] - XRAY_TAG_IN) / 0.5)))
@@ -1758,7 +1798,21 @@ def replay_appear(spec, tl, t):
     parts = _model(spec)[0]
     n = max(p.order for p in parts) or 1
     step = (w[1] - w[0]) / n                    # each build order lands one after another
-    return lambda part: 1.0 if part.base or part.order == 0 else clamp((t - w[0] - (part.order - 1) * step) / 0.4)
+
+    def appear(part):
+        a = 1.0 if part.base or part.order == 0 else clamp((t - w[0] - (part.order - 1) * step) / 0.4)
+        u = getattr(part, "until", None)
+        if u is not None:                       # a removed() part lifts out (rises and fades) as order `until` lands
+            a = min(a, 1 - clamp((t - w[0] - (u - 1) * step) / 0.4))
+        return a
+    return appear
+
+
+def replay_parts(spec, tl, t):
+    """Parts for the result's 3D shot: every part during the build replay (removed() ones lift out in it), the
+    finished model once it's done."""
+    if has_removed(spec) and replay_appear(spec, tl, t) is not None: return _model_full(spec)
+    return None
 
 
 # ---------------------------------------------------------------- scan-line wipe (2D drawing <-> 3D model)
@@ -1914,10 +1968,10 @@ def draw_frame(spec, tl, t):
     if kx > 0:
         # x-ray interlude: the 3D model so far, current work in orange, the rest as faint ghosts, orbiting
         cfg, xc = m3[1], _xc(spec, xw)
-        hot = set(xc.get("hot", []))
         xcy, xyaw, xpitch, xsm = xray_view(spec, xw, t)
-        _draw3d(ctx, spec, xcy, xyaw, alpha=kx_a, pitch=xpitch, scale_mul=xsm, highlight=lambda p: p.order in hot,
-                ghost=lambda p: not p.base and p.order > xc["upto"], hot_fill=xray_hot_fill(spec, xc, xw, t))
+        _draw3d(ctx, spec, xcy, xyaw, alpha=kx_a, pitch=xpitch, scale_mul=xsm, highlight=xray_hl(xc),
+                ghost=lambda p: not p.base and p.order > xc["upto"], hot_fill=xray_hot_fill(spec, xc, xw, t),
+                parts=model_at(spec, xc["upto"]))
         draw_xray_tag(ctx, spec, tl, t, xw, alpha=kx_a)       # names the orange parts (sound-off)
         text(ctx, "3D  //  BUILT SO FAR", 90, 385, 24, BLUE, alpha=0.9 * clamp(2 * kx - 1), bold=True, spacing=2)
     elif k3 > 0 and not (t >= tl.end0 and end_model_on(spec)):   # the end card carries the model on from here
@@ -1930,7 +1984,8 @@ def draw_frame(spec, tl, t):
                     highlight=hl, hot_mix=ke if hl else 1.0, hot_fill=HOT_FILL if hl else 0.0)
             if hl: draw_explode_tag(ctx, spec, tl, t, ke, alpha=k3_a)
         else:
-            _draw3d(ctx, spec, cy3, yaw3, alpha=k3_a, appear=replay_appear(spec, tl, t))
+            _draw3d(ctx, spec, cy3, yaw3, alpha=k3_a, appear=replay_appear(spec, tl, t),
+                    parts=replay_parts(spec, tl, t))
         text(ctx, "3D  //  START TO FINISH", 90, 385, 24, BLUE, alpha=0.9 * clamp(2 * kr - 1), bold=True, spacing=2)
     if wipe:
         ctx.restore()

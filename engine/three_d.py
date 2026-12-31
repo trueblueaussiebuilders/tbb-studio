@@ -20,6 +20,18 @@ class Part:
     def __init__(self, verts, order=0, kind="timber", base=False):
         self.v, self.order, self.kind, self.base = verts, order, kind, base
         self.c = tuple(sum(p[i] for p in verts) / 8 for i in range(3))
+        self.until = None          # build order at which the part comes out again (see removed()); None: it stays
+
+
+def removed(parts, at):
+    """Mark part(s) as taken out when build order `at` goes in: an old wall cut out for an opening, old stumps,
+    tiles stripped for a re-roof. They are in every x-ray whose `upto` is below `at` (so the 3D "built so far" shows
+    them still standing), the result's build replay lifts them out as order `at` lands, and they are left out of every
+    view of the finished model (hook, cover, end card, exploded view). Takes one Part or a list (e.g. cyl()'s
+    wedges) and returns it, so it wraps a part where it's made: P.append(removed(box(...), 7))."""
+    for p in (parts if isinstance(parts, (list, tuple)) else [parts]):
+        p.until = at
+    return parts
 
 
 def box(x0, x1, y0, y1, z0, z1, order=0, kind="timber"):
