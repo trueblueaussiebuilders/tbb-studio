@@ -397,7 +397,36 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   succeeded (050 posted on slot on 12-30). 053 extension tie-in gives the reno slot a sequence claim on a home topic
   ("the old wall came out last") and is the first video to show its "before" in 3D (today's change).
 
+- 2027-01-01: still likes only (insights permission not enabled; the latest fetch is 12-31 01:42 UTC, the 1-1 run
+  hadn't started at ~01:00 UTC). 050 lift installation 2 likes at first fetch, level with 049 (2) and 048 (2 now),
+  under the home posts (045 5, 047 4) and 046 CFA piles (8, still the best of the recent run). No new pattern: home and
+  reno topics and sequence claims lead, niche structural/commercial and civil street topics trail. Every post run since
+  12-24 succeeded (051 posted on 12-31). 054 new estate block gives the civil slot its first home-buyer angle (Backlog
+  #58): "this empty block is already plumbed in", a claim about the thing on screen.
+
 ## Changelog
+
+### 2027-01-01: check.py checks the spec itself: leaked ctx.save(), x-rays that cut off a label, missing result_line (`tools/check.py` `spec_issues()`)
+- **What:** `tools/check.py` now also runs each spec's own `draw_section` at 20 fps on a scratch context (with
+  `label` swapped for a recorder, like the label ticks) and reports three new things:
+  ERROR when a frame leaves a `ctx.save()` or `push_group()` open (or restores more than it saved), named in one line
+  with its time range; WARN when an x-ray interlude starts while a label of its step is still typing (or a label starts
+  typing under the x-ray, so it's never seen), naming the label and both times; WARN when a video with a model has no
+  `META["result_line"]`. Runs in ~0.5s per video, part of every `check.py` run and `--queue`.
+- **Why:** Backlog #41 and #31, plus a recurring problem this run found by hand: 054's first draft had the x-ray
+  after its short step 4 start while "WATER SERVICE" was still typing. Run over every spec (estimated timings), the new
+  check finds the same defect in 9 posted videos (012, 033, 034, 038, 039, 041, 043, 045, 046: labels cut 0.2-0.5s short, and
+  039's "BRACKET" and 046's "NEVER LEFT OPEN" typing entirely under the x-ray), so it recurs when specs are written.
+  None in the queue. Area rotation: reliability and tooling (last: the relay, 12-19); the last four runs were visuals,
+  audio, visuals, hook.
+- **Checked:** no false positives: the save/restore probe is clean on all 54 specs (0 errors, 0 probe skips). A copy
+  of 054 with a save left open before an early return in step 6 fails with one line ("1 ctx.save() open ... t=26.60-30.05s");
+  a copy with 054's first-draft step 4 timing warns "x-ray after step 4 starts at +1.8s ... 'WATER SERVICE' finishes at
+  +2.2s"; the real 054 is clean. `check.py --queue`: 0 errors on 052, 053, 054 (same warnings as before). No engine,
+  publish or workflow changes, so every queued video renders exactly as before (`--frames` builds of 052-054 fine);
+  full build of 052 (tonight) with the production voice: 53.73s video / 53.65s audio, peak -1.8 dBFS.
+- **First video:** every new spec checked from now on.
+- **Files:** tools/check.py, README.md.
 
 ### 2027-01-01 (content): 054 new estate services
 - **What:** a new video for the civil slot (Sun 3 Jan). Section across a new estate street and the front of an empty
@@ -2014,8 +2043,6 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     the first hours decides a post. Options: Mathew shares each Reel to the account's Story at post time (one tap), or
     post.yml also publishes the cover as a Story (the Graph API supports Stories for business accounts; needs
     Mathew's OK as it changes what gets posted). Impact: medium.
-31. **Result line, phase 2:** tools/check.py warns when a spec with a 3D model has no `result_line`, so new videos
-    don't miss it. Impact: low (consistency).
 32. **Everyday-room series:** the breakouts (017 shower, 029 deck, 032 ceiling, and 033/035 queued) are rooms and
     surfaces people use daily. Give reno and residential slots "order of trades" or "what's behind it" topics
     (bathroom reno order, laundry, extension tie-in, window replacement) before more exterior/civil-works ones.
@@ -2038,11 +2065,6 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     slot, so 036 (12-14 run, posted 4:31pm 12-15) shows -3.0 instead of ~21 h late. Measure against the latest slot
     at or before the post time when the post run was a scheduled one (keep "early" only for manual runs). Impact: low
     (honest lateness numbers for Backlog #2).
-41. **check.py: save/restore probe.** A leaked `ctx.save()` in a spec's `draw_section` (040's first draft: a save
-    before a detail box's early return) leaves the section camera's zoom and clip on, and check.py reported it as 79
-    "runs off the left edge" errors on the step panel. A direct probe (draw the section on a scratch context inside a
-    save/translate and check the matrix comes back) would name the cause in one line. Impact: low (reliability, faster
-    fixes when writing specs).
 42. **Shared `drops()` helper:** 041 animates water drops running along a path (over a head flashing, out over a sill
     flashing). Move it into the engine for every waterproofing, drainage, gutter or stormwater topic. Impact: low.
 
@@ -2091,6 +2113,14 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     and sarking go on), re-stumping (old stumps out one by one), bathroom strip-out (old tiles and sheet out, membrane
     in), window replacement. Use `removed()` plus a "before" x-ray with `"hot": ["removed"]`. Impact: medium (the reno
     slot is the strongest home slot); judge 053 first once views exist.
+
+62. **X-ray waits for its step's labels (engine):** `_xray_one()` could push the interlude's start past the last
+    label's typing (run the label recorder once per video, cached, keeping the window >= 1.4s), so a short step's
+    x-ray never cuts a label even when the spec isn't hand-timed. check.py now flags it; 9 posted videos had it.
+    Impact: low-medium (every x-ray label read in full).
+63. **Civil home-buyer follow-ups, if 054 lifts the civil slot:** a sloping block's site cut and retaining, a
+    vehicle crossover, a driveway over a council easement, each told as "this went in before the house". Impact:
+    medium; judge on 054 first.
 
 ## Tried and dropped
 

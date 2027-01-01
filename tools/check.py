@@ -15,6 +15,9 @@ It renders frames across the whole video (and the cover) with the engine instrum
   WARN   hook scene longer than 4.5s, video longer than 75s
   ERROR  the posted caption (engine caption()) carries more hashtags than Instagram allows (bp.HASHTAG_MAX)
   WARN   the caption has no #trueblueaussiebuilders or no "Typical only" disclaimer
+  ERROR  the spec's draw_section leaves a ctx.save() / push_group() open (or over-restores) on some frame
+  WARN   an x-ray interlude starts while a label of its step is still typing, or a label types on under the x-ray
+  WARN   a video with a 3D model has no META["result_line"]
 Exit code 1 if there is any ERROR, so it can gate a commit or a workflow.
 
 Timings: uses <slug>.timings.json from --timings (default: build/ and out/) if present, otherwise --voice, otherwise
@@ -341,11 +344,98 @@ def caption_issues(spec):
     return out
 
 
+# ---------------------------------------------------------------- spec checks (run the spec's own draw_section)
+SPEC_FPS = 20            # samples per second for the save/restore probe and the label timing record
+XRAY_GRACE = 0.15        # s: a label may finish typing this long after its step's x-ray starts (the scan covers it)
+
+
+class _SaveCount:
+    """Wraps a cairo.Context for one draw_section call and counts save/restore (and push/pop group), so a save that
+    a spec leaves open on some path (040's first draft: a save before a detail box's early return) is named in one
+    line instead of showing up as dozens of "runs off the edge" errors on the zoomed, clipped step panel."""
+    def __init__(self, ctx):
+        object.__setattr__(self, "_c", ctx); object.__setattr__(self, "n", 0); object.__setattr__(self, "g", 0)
+
+    def __getattr__(self, k): return getattr(self._c, k)
+    def save(self): object.__setattr__(self, "n", self.n + 1); return self._c.save()
+    def restore(self): object.__setattr__(self, "n", self.n - 1); return self._c.restore()
+    def push_group(self, *a): object.__setattr__(self, "g", self.g + 1); return self._c.push_group(*a)
+    def push_group_with_content(self, *a): object.__setattr__(self, "g", self.g + 1); return self._c.push_group_with_content(*a)
+    def pop_group(self): object.__setattr__(self, "g", self.g - 1); return self._c.pop_group()
+    def pop_group_to_source(self): object.__setattr__(self, "g", self.g - 1); return self._c.pop_group_to_source()
+
+
+def spec_issues(spec, tl):
+    """Checks on the spec itself rather than on rendered frames:
+      ERROR  draw_section leaves a ctx.save() (or push_group) open, or restores more than it saved
+      WARN   an x-ray interlude starts while a label of its step is still typing, or a label types on while the
+             x-ray hides the drawing (the viewer never reads it): start the labels earlier or shorten "secs"
+      WARN   a video with a 3D model has no META["result_line"] (the payoff words vanish under the 3D shot)
+    Returns (severity, kind, message, when) tuples."""
+    out = []
+    M = spec.META
+    if hasattr(spec, "model3d") and not M.get("result_line") and bp.RESULT_LINE:
+        out.append(("WARN", "result-line", "no META['result_line']: the 2D result punchline won't stay up through "
+                    "the 3D payoff (set it to the words the drawing shows in the result)", "result"))
+    if not hasattr(spec, "draw_section"): return out
+    first, done, leaks, err = {}, {}, {}, None
+    now = [0.0]
+
+    def rec(ctx, p, col, tip, elbow, txt, *a, **k):
+        alpha = k.get("a", a[1] if len(a) > 1 and isinstance(a[1], (int, float)) else 1.0)
+        if p <= 0 or alpha <= VIS: return
+        first.setdefault(txt, now[0])
+        if p >= 1: done.setdefault(txt, now[0])
+
+    saved = {n: getattr(spec, n) for n in ("label", "leader") if hasattr(spec, n)}
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 8, 8)
+    was = _REC["on"]; _REC["on"] = False
+    try:
+        for n in saved: setattr(spec, n, rec)
+        f0, f1 = int(tl.step_start(1) * SPEC_FPS), int(tl.end0 * SPEC_FPS)
+        for f in range(f0, f1 + 1):
+            now[0] = f / SPEC_FPS
+            base = _Context(surf)
+            pc = _SaveCount(base)
+            spec.draw_section(pc, now[0], tl)
+            if pc.n or pc.g:
+                key = ("more ctx.restore() than ctx.save()" if pc.n < 0 else
+                       f"{pc.n} ctx.save() open (a missing ctx.restore(), e.g. before an early return)"
+                       if pc.n > 0 else f"{pc.g} push_group() open (no pop_group_to_source())")
+                leaks.setdefault(key, []).append(now[0])
+    except Exception as e:                             # the frame checks will show a crash; don't hide them
+        err = f"{e.__class__.__name__}: {e}"
+    finally:
+        for n, v in saved.items(): setattr(spec, n, v)
+        _REC["on"] = was
+    if err:
+        out.append(("WARN", "spec-probe", f"spec probe skipped ({err})", "")); return out
+    for key, ts in leaks.items():
+        for r0, r1 in _ranges(ts, 1 / SPEC_FPS):
+            out.append(("ERROR", "save-restore", f"draw_section leaves {key}: the section camera's zoom and clip "
+                        "stay on for the rest of the frame", f"t={r0:.2f}-{r1:.2f}s" if r1 > r0 else f"t={r0:.2f}s"))
+    if hasattr(spec, "model3d"):
+        for w in bp.xray_windows(spec, tl):
+            k = w.cfg["after_step"]; s0 = tl.step_start(k)
+            for txt, t0 in sorted(first.items(), key=lambda x: x[1]):
+                td_ = done.get(txt)
+                if s0 <= t0 < w[0] and (td_ is None or td_ > w[0] + XRAY_GRACE):
+                    fin = f"finishes at +{td_ - s0:.1f}s" if td_ is not None else "never finishes"
+                    out.append(("WARN", "xray-cuts-label", f"x-ray after step {k} starts at +{w[0] - s0:.1f}s into "
+                                f"the step, but '{txt}' {fin}: start its label earlier or shorten the x-ray "
+                                "(\"secs\")", f"t={w[0]:.2f}s"))
+                elif w[0] <= t0 < w[1]:
+                    out.append(("WARN", "xray-cuts-label", f"'{txt}' starts typing at +{t0 - s0:.1f}s into step {k}, "
+                                "under its x-ray (never seen): move it before the x-ray", f"t={t0:.2f}s"))
+    return out
+
+
 def check(folder, a):
     spec = load_spec(folder)
     slug = os.path.basename(folder.rstrip("/"))
     tim, src = timings(folder, spec, a.timings, a.voice)
     tl = bp.Timeline(tim)
+    spec_found = spec_issues(spec, tl)
     ts = [round(k * a.step, 3) for k in range(int(tl.end0 / a.step) + 1)] + [None]       # skip the end card
     with get_context("fork").Pool(a.jobs) as pool:
         res = pool.map(_render_at, [(folder, tim, t) for t in ts])
@@ -368,6 +458,7 @@ def check(folder, a):
     if tl.duration > DUR_MAX:
         issues.append(("WARN", "long", f"video is {tl.duration:.1f}s (target under {DUR_MAX:.0f}s)", "", None, []))
     issues += caption_issues(spec)
+    issues += [(sev, kind, msg, when, None, []) for sev, kind, msg, when in spec_found]
     issues.sort(key=lambda x: (x[0] != "ERROR", x[4] if x[4] is not None else 1e9))
     errs = sum(1 for i in issues if i[0] == "ERROR")
     print(f"[{slug}] {len(issues)} issue(s), {errs} error(s)  (timings: {src}, {tl.duration:.1f}s, sampled every {a.step}s)")

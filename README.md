@@ -132,6 +132,9 @@ so the hook scene stays under 4.5s. Check the layout automatically before commit
 ```
 python tools/check.py videos/002-tilt-up-panel      # or --queue for everything not yet posted; --out DIR saves problem frames
 ```
+It also runs the spec's own `draw_section` on its own: a `ctx.save()` left open on some frame is an ERROR named in one
+line, an x-ray that starts while one of its step's labels is still typing (or a label that types on under the
+x-ray) is a WARN naming the label, and a video with a model but no `result_line` is a WARN.
 The 2D drawing has a camera: on each step it glides onto that step's work (the orange linework and labels) and
 pushes in up to 1.2x, as long as every label on screen during the step stays in view; steps whose work fills the
 drawing get the old slow drift (in on odd steps, out on even ones). Draw the newest step's lines and labels in
