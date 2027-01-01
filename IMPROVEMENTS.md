@@ -399,6 +399,28 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 
 ## Changelog
 
+### 2027-01-01 (content): 054 new estate services
+- **What:** a new video for the civil slot (Sun 3 Jan). Section across a new estate street and the front of an empty
+  block: topsoil stripped and the road box cut, the sewer main first in its own trench (deepest, a "DEEPEST" dimension)
+  with a branch rising to a capped riser in the block, the stormwater drain under the channel with its own capped
+  connection, the water main in the nature strip with a service to the front of the block, kerb and channel and
+  crushed rock, power and NBN conduits in a shared trench up to a pillar with an NBN pit, asphalt and footpath, then a
+  marker post and a "LOT READY" stamp. Result: "READY TO CONNECT." with the connections lit orange. The 3D model is a
+  slice of street and block cut at the front: the three mains run out of the cut face along the street and the
+  connections run along the face into the block (hook tag "PIPES WAITING"; x-ray after step 4, "PIPES FIRST").
+  Placing sounds: the sewer and stormwater pipes clack in, the marker post clacks, the stamp thuds.
+- **Why:** civil slot had nothing queued for 3 Jan. Backlog #58: civil needs home-buyer angles with a sequence claim,
+  not more street fixtures (042, 048 trail). "This empty block is already plumbed in" is a claim about the thing on
+  screen for anyone who has bought land in a growth-area estate. Gas left out on purpose (Victoria is moving new homes
+  off gas).
+- **Checked:** `tools/check.py` on the real voice timings (46.9s): 0 errors, one one-frame "3D small" warning at the
+  result's scan-in (as on other videos). Fixed on the way: the section sat in the bottom half of the band (raised 80px
+  so the depth reads), the 3D model ran off the right edge in the exploded view (scale 2.2 -> 1.9), "EMPTY BLOCK" was
+  pushed off the left edge by the camera and crossed by the marker post (moved, fades after step 4; the stamp takes
+  over), labels crossing "STREET" and "BOUNDARY" moved, step 4's work finishes by 1.6s so the short step's x-ray
+  doesn't cut it off. Full local build with the production voice: 46.90s video / 46.89s audio, peak -1.8 dBFS.
+- **Files:** videos/054-estate-services/spec.py, queue.txt.
+
 ### 2026-12-31: Removed parts in 3D models: the "built so far" x-ray and the replay can show what comes out during the build (engine `three_d.removed()`, `model_at()`, `xray_hl()`, `replay_parts()`, `REMOVED_PARTS`)
 - **What:** a model part can be marked as taken out when a later build order goes in: `removed(box(...), 7)`. It shows
   in every x-ray whose `upto` is below 7 (solid, as it stood), the result's build replay lifts it out (rises and
