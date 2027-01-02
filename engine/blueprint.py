@@ -1791,12 +1791,50 @@ def draw_explode_tag(ctx, spec, tl, t, e, alpha=1.0):
     _draw_tag(ctx, L, ax, ay, a)
 
 
+def replay_slots(spec):
+    """Build-order slots in the result's replay: the finished model's last order, or a removed() part's `until` if
+    that's later (055's props come out at order 8, after the last part went in at 7), so the lift-out gets a slot of
+    its own instead of being squeezed into the replay's last 0.4s. Unchanged for every model without such a part."""
+    n = max(p.order for p in _model(spec)[0]) or 1
+    if has_removed(spec):
+        n = max([n] + [p.until for p in _model_full(spec) if getattr(p, "until", None) is not None])
+    return n
+
+
+def removed_lifts(spec, tl):
+    """Times the replay starts lifting removed() parts out: {until: t}. Empty without removed parts or a replay."""
+    w = replay_window(spec, tl)
+    if not w or not has_removed(spec): return {}
+    step = (w[1] - w[0]) / replay_slots(spec)
+    return {u: w[0] + (u - 1) * step for u in sorted({p.until for p in _model_full(spec)
+                                                      if getattr(p, "until", None) is not None})}
+
+
+# Removed parts glow orange in the build replay: the tint comes up just before a removed() part starts lifting out
+# and stays on as it rises and fades, so the "what came out" beat reads in a ~1s replay (053's old back wall was white
+# edges among white edges). META["removed_hot"] = False per video, REMOVED_HOT = False engine-wide.
+REMOVED_HOT = True
+REMOVED_HOT_LEAD = 0.3   # s before the lift starts that the tint begins (over REMOVED_HOT_IN)
+REMOVED_HOT_IN = 0.2
+
+
+def removed_hot(spec, tl, t):
+    """(highlight, hot_mix) for the replay: the removed parts whose lift-out is near, tinted in; (None, 1.0) else."""
+    if not REMOVED_HOT or spec.META.get("removed_hot", True) is False: return None, 1.0
+    lifts = removed_lifts(spec, tl)
+    live = [u for u, tu in lifts.items() if t >= tu - REMOVED_HOT_LEAD]
+    if not live: return None, 1.0
+    k = clamp((t - (lifts[max(live)] - REMOVED_HOT_LEAD)) / REMOVED_HOT_IN)
+    if len(live) > 1: k = 1.0                   # an earlier lift is already lit: keep it lit
+    live = set(live)
+    return (lambda p: not p.base and getattr(p, "until", None) in live), k
+
+
 def replay_appear(spec, tl, t):
     """appear(part) for the build replay (None once it's finished, or if the video opts out)."""
     w = replay_window(spec, tl)
     if not w or t >= w[1] + 0.4: return None
-    parts = _model(spec)[0]
-    n = max(p.order for p in parts) or 1
+    n = replay_slots(spec)
     step = (w[1] - w[0]) / n                    # each build order lands one after another
 
     def appear(part):
@@ -1984,8 +2022,10 @@ def draw_frame(spec, tl, t):
                     highlight=hl, hot_mix=ke if hl else 1.0, hot_fill=HOT_FILL if hl else 0.0)
             if hl: draw_explode_tag(ctx, spec, tl, t, ke, alpha=k3_a)
         else:
-            _draw3d(ctx, spec, cy3, yaw3, alpha=k3_a, appear=replay_appear(spec, tl, t),
-                    parts=replay_parts(spec, tl, t))
+            rp = replay_parts(spec, tl, t)
+            hl, hm = removed_hot(spec, tl, t) if rp is not None else (None, 1.0)
+            _draw3d(ctx, spec, cy3, yaw3, alpha=k3_a, appear=replay_appear(spec, tl, t), parts=rp,
+                    highlight=hl, hot_mix=hm, hot_fill=HOT_FILL if hl else 0.0)
         text(ctx, "3D  //  START TO FINISH", 90, 385, 24, BLUE, alpha=0.9 * clamp(2 * kr - 1), bold=True, spacing=2)
     if wipe:
         ctx.restore()

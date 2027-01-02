@@ -404,7 +404,62 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
   12-24 succeeded (051 posted on 12-31). 054 new estate block gives the civil slot its first home-buyer angle (Backlog
   #58): "this empty block is already plumbed in", a claim about the thing on screen.
 
+- 2027-01-02: still likes only (insights permission not enabled; the latest fetch is 01-01 01:54 UTC, the 01-02 run
+  hadn't started at ~01:20 UTC). 051 gutters and downpipes 4 likes at first fetch, level with the other home posts
+  (045 5, 047 4) and ahead of the niche structural/commercial run (049 2, 050 2); 046 CFA piles (8) still leads the
+  recent posts. Pattern holding across ~10 posts: home topics and sequence claims lead, niche structural/commercial and
+  civil street topics trail. Every post run since 12-24 succeeded (052 posted on 01-01). The structural slot had
+  nothing queued, so 055 cantilever balcony gives it a home topic (a balcony on a double-storey house) with a claim
+  about the thing on screen ("this balcony has no posts") and a sequence payoff (the props come out last) rather than
+  another niche commercial structure.
+
 ## Changelog
+
+### 2027-01-02: Removed parts, phase 2: removed parts glow orange and make a soft "pull" as the replay lifts them out, and a removal after the last build order gets its own replay slot (engine `replay_slots()`, `removed_lifts()`, `removed_hot()`, `REMOVED_HOT`; `audio._pull()`, `removed_pulls()`, `REMOVED_SFX`)
+- **What:** in the result's build replay, every `removed()` part gets the hook's orange face tint from 0.3s before it
+  starts lifting out (ramped in over 0.2s) and keeps it as it rises and fades, and a soft rising "pull" (a low sine
+  gliding 190-520 Hz under a breathy swell, 0.42s, at 0.4 level) plays as it lifts, the opposite gesture to the
+  replay's knocks. The replay's slot count is now the later of the finished model's last build order and the largest
+  `until` (`replay_slots()`, shared by the picture and the replay ticks), so a removal that comes after the last part
+  goes in (055's props at order 8, last part at 7) gets a slot of its own instead of being squeezed into the replay's
+  last 0.4s. `META["removed_hot"] = False` / `META["removed_sfx"] = False` per video.
+- **Why:** Backlog #60. Side by side frames of the replays: 053's old back wall lifted out as white edges among white
+  edges, so the reno payoff ("the old wall came out last") was invisible in the 3D recap, and 055's props vanished in
+  the replay's tail. Sequence claims are what's working (046, 053's slot), and the two queued videos this week whose
+  payoff is what comes out (053 tonight, 055 on 4 Jan) both get it. Area rotation: visuals and motion plus audio (last
+  four runs: tooling 01-01, 3D 12-31, audio 12-30, hook 12-29).
+- **Checked:** specs without removed parts are untouched: 18 frames of 047, 052 and 054 (replay start, middle, end,
+  just after, the exploded view and the hook) are pixel-identical on the previous commit and this one, and their audio
+  path is unchanged (no lifts, same slot count). Before/after contact sheets of 053 and 055's replays: the old wall and
+  the props now light up orange as the last parts land and lift out, nothing else changes. `tools/check.py --queue`: 0
+  errors on 053, 054, 055 (same warnings as before: 053's lens, one-frame result scan-ins). `--frames` builds of all
+  three fine. The first full build of 053 came out at -19.8 dBFS: the pull's envelope took a power of sin(pi), a hair
+  below zero, and the NaN broke the mix. Fixed (clipped at 0); every effects track for 053-055 checked finite. Full
+  build of 053 (tonight) with the production voice: 52.27s video / 52.20s audio, peak -1.8 dBFS, the old wall lifts
+  out orange in the mp4 at 47.2s and the mix rises ~8 dB under it for the pull.
+- **First video:** 053 extension tie-in (tonight), then 055 cantilever balcony.
+- **Files:** engine/blueprint.py, engine/audio.py, README.md.
+
+### 2027-01-02 (content): 055 cantilever balcony
+- **What:** a new video for the structural slot (Mon 4 Jan). Section along one beam of a double-storey house: steel
+  beams slide out over the external wall with props under the ends, the upper floor and wall go in with dimensions
+  showing the cantilever against the longer back span, then the forces (load down at the tip, the wall as the pivot,
+  the back end trying to lift) and a hold-down at the back end. Then joists between the beams set to fall (a "FALL"
+  arrow), sheet flooring and a membrane turned up the wall, tiles with drops running off the edge, a balustrade post
+  bolted to the beam's end, and last the props let down and out, with a "NO POSTS" stamp. Result: "HELD FROM INSIDE."
+  with the beam and hold-down lit orange. The 3D model is a house slice cut through the front beam so the beam reads
+  tip to back end (hook tag "BEAMS RUN INSIDE"; x-rays after step 3, "HELD DOWN", and after step 7, "PROPS STILL IN"
+  with the props lit as removed parts). Placing sounds: the beam lands, the hold-down bolt, the props drop out.
+- **Why:** the structural slot had nothing queued for 4 Jan. Tie-downs and strap bracing (from the idea list) are
+  already steps in 004, 015, 021 and 039, so this picks an unfilmed home topic that follows what's working: a claim
+  about the thing on screen and a sequence payoff. It also uses removed parts (phase 1) for the props.
+- **Checked:** `tools/check.py` on the production voice timings (54.1s, hook 3.95s): 0 errors, one one-frame "3D
+  small" warning at the result's scan-in (as on other videos). Fixed on the way: the first camera (yaw -28, pitch 14,
+  scale 1.7) showed a small house box with the balcony barely reading; a contact sheet of 12 angles picked yaw -24,
+  pitch 10, scale 3.0 with a shorter house slice so the balcony hangs over clear ground. Step 7's x-ray cut off the
+  "BOLTED" label: labels start earlier and the x-ray is 1.8s. Full local build: 54.10s video / 54.10s audio, peak
+  -1.8 dBFS.
+- **Files:** videos/055-cantilever-balcony/spec.py, queue.txt.
 
 ### 2027-01-01: check.py checks the spec itself: leaked ctx.save(), x-rays that cut off a label, missing result_line (`tools/check.py` `spec_issues()`)
 - **What:** `tools/check.py` now also runs each spec's own `draw_section` at 20 fps on a scratch context (with
@@ -2105,10 +2160,10 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
     width W*cos); a shared `swing()` in the engine would let any lifted element (precast panel, beam, stair) turn as it
     goes in. Impact: low-medium (more motion in lift steps).
 
-60. **Removed parts, phase 2 (phase 1 shipped 2026-12-31):** give the replay's lift-out its own soft "pull" sound
-    (it's silent apart from the next order's tock), tint removed parts orange as they lift out so the eye catches it
-    in a 1s replay, and let the hook's part-built first frame (`hook_start` < 1) show removed parts until their order.
-    Impact: low-medium (reno payoffs read better).
+60. **Removed parts, phase 3 (phase 2 shipped 2027-01-02: orange lift-out, pull sound, own replay slot):** let the
+    hook's part-built first frame (`hook_start` < 1) show removed parts until their order, and let a removed part lift
+    out over a longer beat (0.6s) when it's the last slot, so a "came out last" claim lands on the replay's final
+    beat. Judge on 053 and 055 once views exist. Impact: low-medium.
 61. **Reno topics that remove something, now that 3D can show it:** re-roof tiles to steel (tiles lift off, battens
     and sarking go on), re-stumping (old stumps out one by one), bathroom strip-out (old tiles and sheet out, membrane
     in), window replacement. Use `removed()` plus a "before" x-ray with `"hot": ["removed"]`. Impact: medium (the reno
@@ -2121,6 +2176,13 @@ Rules: older specs must keep building; evolve the look in steps; never touch the
 63. **Civil home-buyer follow-ups, if 054 lifts the civil slot:** a sloping block's site cut and retaining, a
     vehicle crossover, a driveway over a council easement, each told as "this went in before the house". Impact:
     medium; judge on 054 first.
+
+64. **Forces as a shared helper:** 055 draws load, pivot and lift arrows by hand (`arrow()` plus a triangle); a shared
+    `force()` / `pivot()` in the engine (with a soft tick as each arrow lands) would let any structural video show
+    why it works (cantilevers, transfer beams, retaining walls, tie-downs). Impact: low-medium (structural slot clarity).
+65. **Structural slot, home angles:** 049 and 043 (niche commercial structure) trail on likes; follow 055 with
+    structural topics people live in: a steel beam replacing a wall in an open-plan reno, a suspended timber floor
+    over a garage, a retaining wall holding a house site. Judge on 055 first. Impact: medium.
 
 ## Tried and dropped
 

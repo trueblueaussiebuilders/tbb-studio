@@ -160,6 +160,32 @@ def _scan(sr, dur=0.7):
     return ((x * 0.9 + tone) * e * _env(n, sr, 0.01, 0.08)).astype(np.float32)
 
 
+def _pull(sr, dur=0.42):
+    """Soft "pull" for a removed() part lifting out in the build replay: a low sine gliding up under a breathy swell
+    of noise, fading as the part rises out of frame. The opposite gesture to the replay's knocks."""
+    n = int(dur * sr); t = np.arange(n, dtype=np.float32) / sr
+    u = np.clip(t / dur, 0, 1)
+    f = 190 + 330 * u ** 1.3
+    tone = np.sin(2 * np.pi * np.cumsum(f) / sr) * (1 - u) ** 0.6
+    x = _noise(n, 45)
+    x = _smooth(x, sr, 0.0003) - _smooth(x, sr, 0.002)          # band-pass-ish: air, not hiss or rumble
+    e = np.clip(np.sin(np.pi * np.clip(u * 1.25, 0, 1)), 0, 1) ** 1.2      # clip: sin(pi) is a hair below 0 -> NaN
+    return ((tone * 0.55 + x * 0.6) * e * _env(n, sr, 0.02, 0.1)).astype(np.float32)
+
+
+REMOVED_SFX = True       # a soft pull as removed() parts lift out in the replay (META["removed_sfx"] = False per video)
+PULL_LEVEL = 0.4
+
+
+def removed_pulls(tl, spec):
+    """Times of the replay's lift-outs (engine/blueprint.py removed_lifts: a part starts rising then and is gone
+    0.4s later), nudged 0.05s in so the swell peaks as it's visibly moving."""
+    from engine import blueprint as bp
+    if not REMOVED_SFX or spec.META.get("removed_sfx", True) is False: return []
+    if spec.META.get("replay_sfx", True) is False: return []
+    return [tu + 0.05 for tu in bp.removed_lifts(spec, tl).values()]
+
+
 TICK_NOTES = (72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96)   # C major pentatonic, rising with the build
 
 
@@ -178,7 +204,7 @@ def replay_ticks(tl, spec):
     w = bp.replay_window(spec, tl)
     if not w: return []
     parts = bp._model(spec)[0]
-    n = max(p.order for p in parts) or 1
+    n = bp.replay_slots(spec)
     step = (w[1] - w[0]) / n
     orders = sorted({p.order for p in parts if not p.base and p.order > 0})
     out, last = [], -1.0
@@ -408,6 +434,8 @@ def sfx(n, sr, tim, spec):
         if M.get("replay_sfx", True) is not False:
             for tk, m in replay_ticks(tl, spec):                                        # build replay: each order lands
                 _add(out, int(tk * sr), _tick(sr, m) * 0.45)
+        for tk in removed_pulls(tl, spec):                                              # ... removed parts lift out
+            _add(out, int(tk * sr), _pull(sr) * PULL_LEVEL)
         we = bp.explode_window(spec, tl)
         if we:                                                                          # exploded view: lift, settle
             _add(out, int(max(we[0] - 0.15, 0) * sr), _whoosh(sr, 0.4, seed=71) * 0.4)
